@@ -1,0 +1,12 @@
+{
+  "name": "kevstore-realtime-server",
+  "version": "1.0.0",
+  "description": "Standalone Socket.IO broadcast server for Kevstore (CodeIgniter 3)",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.1"
+  }
+}

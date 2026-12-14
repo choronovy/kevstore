@@ -1,0 +1,251 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Realtime
+{
+    /** @var CI_Controller */
+    protected $ci;
+
+    /** @var array */
+    protected $config = array();
+
+    /** @var array */
+    protected $dirty_scopes = array();
+
+    /** @var bool */
+    protected $shutdown_registered = false;
+
+    /** @var bool */
+    protected $flushed = false;
+
+    /** @var bool */
+    protected $table_checked = false;
+
+    public function __construct()
+    {
+        $this->ci =& get_instance();
+        $this->ci->config->load('realtime', true);
+        $loaded = $this->ci->config->item('realtime', 'realtime');
+        $this->config = is_array($loaded) ? $loaded : array();
+    }
+
+    /**
+     * Tandai scope data yang berubah pada request ini untuk di-broadcast sekali saat shutdown.
+     *
+     * @param string|array $scopes
+     * @return void
+     */
+    public function mark_dirty($scopes = 'akun')
+    {
+        if (!is_array($scopes)) {
+            $scopes = array($scopes);
+        }
+
+        foreach ($scopes as $scope) {
+            $normalized = strtolower(trim((string) $scope));
+            if ($normalized !== '') {
+                $this->dirty_scopes[$normalized] = true;
+            }
+        }
+
+        if (!empty($this->dirty_scopes) && !$this->shutdown_registered) {
+            $this->shutdown_registered = true;
+            $this->flushed = false;
+            register_shutdown_function(array($this, 'flush'));
+        }
+    }
+
+    /**
+     * Ambil versi gabungan sync_state saat ini untuk sinkronisasi frontend.
+     *
+     * @return array
+     */
+    public function get_version_payload()
+    {
+        if (!$this->ensure_sync_table()) {
+            return array(
+                'version' => '0',
+                'scopes' => array(),
+            );
+        }
+
+        $rows = $this->ci->db
+            ->select('scope, version')
+            ->from('sync_state')
+            ->order_by('scope', 'ASC')
+            ->get()
+            ->result();
+
+        if (empty($rows)) {
+            return array(
+                'version' => '0',
+                'scopes' => array(),
+            );
+        }
+
+        $scopes = array();
+        $parts = array();
+        foreach ($rows as $row) {
+            $scopes[$row->scope] = (int) $row->version;
+            $parts[] = $row->scope . ':' . (int) $row->version;
+        }
+
+        return array(
+            'version' => implode('|', $parts),
+            'scopes' => $scopes,
+        );
+    }
+
+    /**
+     * Konfigurasi aman yang diekspos ke browser (tanpa secret atau emit_url internal).
+     *
+     * @param string $version_url
+     * @return array
+     */
+    public function get_client_config($version_url)
+    {
+        $version_info = $this->get_version_payload();
+        $client_url = rtrim((string) ($this->config['client_url'] ?? ''), '/');
+
+        return array(
+            'enabled' => !empty($this->config['enabled']),
+            'clientUrl' => $client_url,
+            'socketPath' => '/' . trim((string) ($this->config['socket_path'] ?? '/realtime/socket.io'), '/'),
+            'versionUrl' => (string) $version_url,
+            'initialVersion' => $version_info['version'],
+            'pollIntervalMs' => max(1500, (int) ($this->config['poll_interval_ms'] ?? 3000)),
+        );
+    }
+
+    /**
+     * Naikkan versi di database lalu kirim 1 broadcast Socket.IO jika dikonfigurasi.
+     *
+     * @return void
+     */
+    public function flush()
+    {
+        if ($this->flushed || empty($this->dirty_scopes)) {
+            return;
+        }
+
+        $this->flushed = true;
+        $scopes = array_keys($this->dirty_scopes);
+        $this->dirty_scopes = array();
+
+        $this->bump_versions($scopes);
+        $version_info = $this->get_version_payload();
+
+        if (empty($this->config['enabled'])) {
+            return;
+        }
+
+        $emit_url = trim((string) ($this->config['emit_url'] ?? ''));
+        if ($emit_url === '' || !function_exists('curl_init')) {
+            return;
+        }
+
+        if (function_exists('fastcgi_finish_request')) {
+            @fastcgi_finish_request();
+        }
+
+        $this->send_emit($emit_url, array(
+            'event' => 'data:updated',
+            'scopes' => $scopes,
+            'version' => $version_info['version'],
+            'timestamp' => date('c'),
+        ));
+    }
+
+    /**
+     * Pastikan tabel sync_state tersedia tanpa error jika belum dimigrasi manual.
+     *
+     * @return bool
+     */
+    protected function ensure_sync_table()
+    {
+        if (!isset($this->ci->db)) {
+            return false;
+        }
+
+        if ($this->table_checked) {
+            return true;
+        }
+
+        if ($this->ci->db->table_exists('sync_state')) {
+            $this->table_checked = true;
+            return true;
+        }
+
+        $created = $this->ci->db->query(
+            "CREATE TABLE IF NOT EXISTS `sync_state` (
+                `scope` VARCHAR(64) NOT NULL,
+                `version` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+                `updated_at` DATETIME NOT NULL,
+                PRIMARY KEY (`scope`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        if ($created) {
+            $this->table_checked = true;
+        }
+
+        return $this->table_checked;
+    }
+
+    /**
+     * Increment versi per scope yang berubah.
+     *
+     * @param array $scopes
+     * @return void
+     */
+    protected function bump_versions(array $scopes)
+    {
+        if (!$this->ensure_sync_table()) {
+            return;
+        }
+
+        $now = date('Y-m-d H:i:s');
+        foreach ($scopes as $scope) {
+            $this->ci->db->query(
+                "INSERT INTO `sync_state` (`scope`, `version`, `updated_at`)
+                 VALUES (?, 1, ?)
+                 ON DUPLICATE KEY UPDATE `version` = `version` + 1, `updated_at` = VALUES(`updated_at`)",
+                array($scope, $now)
+            );
+        }
+    }
+
+    /**
+     * Kirim HTTP POST singkat ke Socket.IO server tanpa menghambat proses PHP.
+     *
+     * @param string $emit_url
+     * @param array $payload
+     * @return void
+     */
+    protected function send_emit($emit_url, array $payload)
+    {
+        $ch = @curl_init($emit_url);
+        if (!$ch) {
+            return;
+        }
+
+        $timeout_ms = max(300, (int) ($this->config['emit_timeout_ms'] ?? 900));
+        $secret = (string) ($this->config['secret'] ?? '');
+
+        curl_setopt_array($ch, array(
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode($payload),
+            CURLOPT_HTTPHEADER => array(
+                'Content-Type: application/json',
+                'X-Realtime-Secret: ' . $secret,
+            ),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT_MS => min(400, $timeout_ms),
+            CURLOPT_TIMEOUT_MS => $timeout_ms,
+            CURLOPT_NOSIGNAL => 1,
+        ));
+
+        @curl_exec($ch);
+        @curl_close($ch);
+    }
+}
