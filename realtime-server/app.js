@@ -152,11 +152,25 @@ io = new Server(server, {
 });
 
 io.on('connection', (socket) => {
+  let lastClientHintAt = 0;
+
   socket.on('ping-test', (payload) => {
     socket.emit('pong-test', {
       ok: true,
       serverTime: new Date().toISOString(),
       echo: payload || null
+    });
+  });
+
+  socket.on('client:mutated', () => {
+    const now = Date.now();
+    if (now - lastClientHintAt < 100) {
+      return;
+    }
+    lastClientHintAt = now;
+    socket.broadcast.emit('sync:ping', {
+      source: 'ws-hint',
+      timestamp: new Date().toISOString()
     });
   });
 });

@@ -14,7 +14,13 @@
     pendingScopes: new Set(),
     socket: null,
     lastLatencyMs: null,
-    lastVersionCheckAt: 0
+    lastVersionCheckAt: 0,
+    versionCheckInFlight: false,
+    queuedVersionCheck: false,
+    queuedRetryOnMiss: false,
+    hintRetryTimer: null,
+    lastHintSentAt: 0,
+    pendingClientMutatedEmit: false
   };
 
   const syncChannel = typeof window.BroadcastChannel === 'function'
@@ -31,6 +37,53 @@
       });
     } catch (_) {
       // Abaikan jika channel tidak tersedia
+    }
+  }
+
+  function notifyMutationHint() {
+    const now = Date.now();
+    if (now - state.lastHintSentAt < 60) {
+      return;
+    }
+    state.lastHintSentAt = now;
+
+    if (syncChannel) {
+      try {
+        syncChannel.postMessage({ type: 'sync-hint', ts: now });
+      } catch (_) {}
+    }
+
+    try {
+      window.localStorage.setItem('kevstore_rt_hint', String(now));
+    } catch (_) {}
+
+    if (state.socket && state.wsConnected) {
+      state.pendingClientMutatedEmit = false;
+      state.socket.emit('client:mutated', { ts: now });
+    } else {
+      state.pendingClientMutatedEmit = true;
+    }
+  }
+
+  function isMutatingAppRequest(method, rawUrl) {
+    if (String(method || 'GET').toUpperCase() !== 'POST') {
+      return false;
+    }
+    const urlStr = String(rawUrl || '');
+    if (
+      !urlStr ||
+      urlStr.indexOf('sync_version') !== -1 ||
+      urlStr.indexOf('sync-version') !== -1 ||
+      urlStr.indexOf('/realtime/') !== -1 ||
+      urlStr.indexOf('socket.io') !== -1
+    ) {
+      return false;
+    }
+    try {
+      const parsed = new URL(urlStr, window.location.href);
+      return parsed.origin === window.location.origin;
+    } catch (_) {
+      return true;
     }
   }
 
@@ -278,8 +331,18 @@
     performPageSync(scopes);
   }
 
-  function checkVersionAndSync(forceRefresh) {
+  function checkVersionAndSync(forceRefresh, retryOnMiss) {
     if (!cfg.versionUrl || document.hidden) return Promise.resolve();
+
+    if (state.versionCheckInFlight) {
+      state.queuedVersionCheck = true;
+      if (retryOnMiss) {
+        state.queuedRetryOnMiss = true;
+      }
+      return Promise.resolve();
+    }
+
+    state.versionCheckInFlight = true;
     state.lastVersionCheckAt = Date.now();
 
     return fetch(cfg.versionUrl, {
@@ -296,23 +359,42 @@
         if (!data || !data.version) return;
         const latestVersion = String(data.version);
         if (forceRefresh || latestVersion !== state.currentVersion) {
+          if (state.hintRetryTimer) {
+            clearTimeout(state.hintRetryTimer);
+            state.hintRetryTimer = null;
+          }
           state.currentVersion = latestVersion;
           broadcastVersion(latestVersion, []);
           return performPageSync([]);
         }
+        if (retryOnMiss && !state.hintRetryTimer) {
+          state.hintRetryTimer = setTimeout(function() {
+            state.hintRetryTimer = null;
+            checkVersionAndSync(false, false);
+          }, 220);
+        }
       })
       .catch(function() {
         // Diam saat jaringan sementara terputus; siklus berikutnya akan mencoba lagi
+      })
+      .finally(function() {
+        state.versionCheckInFlight = false;
+        if (state.queuedVersionCheck) {
+          const nextRetry = state.queuedRetryOnMiss;
+          state.queuedVersionCheck = false;
+          state.queuedRetryOnMiss = false;
+          checkVersionAndSync(false, nextRetry);
+        }
       });
   }
 
   function startSafetyPolling() {
     if (state.safetyPollTimer || !cfg.versionUrl) return;
-    const interval = Math.max(4000, Number(cfg.wsSafetyPollMs || 4000));
+    const interval = Math.max(2000, Number(cfg.wsSafetyPollMs || 2000));
     state.safetyPollTimer = setInterval(function() {
       if (!state.wsConnected || document.hidden) return;
-      if (Date.now() - state.lastVersionCheckAt < interval - 500) return;
-      checkVersionAndSync(false);
+      if (Date.now() - state.lastVersionCheckAt < interval - 350) return;
+      checkVersionAndSync(false, false);
     }, interval);
   }
 
@@ -325,10 +407,10 @@
 
   function startPolling() {
     if (state.pollTimer || !cfg.versionUrl) return;
-    const interval = Math.max(1500, Number(cfg.pollIntervalMs || 3000));
+    const interval = Math.max(1200, Number(cfg.pollIntervalMs || 2000));
     state.pollTimer = setInterval(function() {
       if (!state.wsConnected && !document.hidden) {
-        checkVersionAndSync(false);
+        checkVersionAndSync(false, false);
       }
     }, interval);
   }
@@ -403,6 +485,11 @@
         });
       }
 
+      if (state.pendingClientMutatedEmit) {
+        state.pendingClientMutatedEmit = false;
+        socket.emit('client:mutated', { ts: Date.now() });
+      }
+
       if (wasDisconnected) {
         checkVersionAndSync(false);
       }
@@ -420,6 +507,10 @@
         broadcastVersion(nextVersion, scopes);
       }
       performPageSync(scopes);
+    });
+
+    socket.on('sync:ping', function() {
+      checkVersionAndSync(false, true);
     });
 
     socket.on('disconnect', function() {
@@ -481,10 +572,77 @@
     }
   });
 
+  if (typeof window.fetch === 'function') {
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      const reqUrl = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      const reqMethod = (init && init.method) || (input && typeof input === 'object' && input.method) || 'GET';
+      const shouldHint = isMutatingAppRequest(reqMethod, reqUrl);
+
+      return nativeFetch(input, init).then(function(res) {
+        if (shouldHint && res && res.ok) {
+          notifyMutationHint();
+        }
+        return res;
+      });
+    };
+  }
+
+  if (typeof window.XMLHttpRequest === 'function') {
+    const nativeOpen = window.XMLHttpRequest.prototype.open;
+    const nativeSend = window.XMLHttpRequest.prototype.send;
+
+    window.XMLHttpRequest.prototype.open = function(method, url) {
+      this._rtMethod = method;
+      this._rtUrl = url;
+      return nativeOpen.apply(this, arguments);
+    };
+
+    window.XMLHttpRequest.prototype.send = function() {
+      if (!this._rtBound && isMutatingAppRequest(this._rtMethod, this._rtUrl)) {
+        this._rtBound = true;
+        this.addEventListener('load', function() {
+          if (this.status >= 200 && this.status < 400) {
+            notifyMutationHint();
+          }
+        });
+      }
+      return nativeSend.apply(this, arguments);
+    };
+  }
+
+  document.addEventListener('submit', function(event) {
+    if (event.defaultPrevented) return;
+    const form = event.target;
+    if (!form || !form.tagName || form.tagName !== 'FORM') return;
+    const method = (form.getAttribute('method') || 'GET').toUpperCase();
+    if (method !== 'POST') return;
+    try {
+      window.sessionStorage.setItem('kevstore_rt_just_mutated', String(Date.now()));
+    } catch (_) {}
+  });
+
+  function flushPostRedirectHint() {
+    try {
+      const rawTs = window.sessionStorage.getItem('kevstore_rt_just_mutated');
+      if (!rawTs) return;
+      window.sessionStorage.removeItem('kevstore_rt_just_mutated');
+      const age = Date.now() - Number(rawTs);
+      if (age >= 0 && age <= 10000) {
+        notifyMutationHint();
+      }
+    } catch (_) {}
+  }
+
   if (syncChannel) {
     syncChannel.onmessage = function(event) {
       const msg = event && event.data ? event.data : null;
-      if (!msg || msg.type !== 'version' || !msg.version) return;
+      if (!msg) return;
+      if (msg.type === 'sync-hint') {
+        checkVersionAndSync(false, true);
+        return;
+      }
+      if (msg.type !== 'version' || !msg.version) return;
       const nextVersion = String(msg.version);
       if (nextVersion === state.currentVersion) return;
       state.currentVersion = nextVersion;
@@ -492,18 +650,29 @@
     };
   }
 
+  window.addEventListener('storage', function(event) {
+    if (event && event.key === 'kevstore_rt_hint' && event.newValue) {
+      checkVersionAndSync(false, true);
+    }
+  });
+
   window.KevstoreRealtime = {
     syncNow: function(scopes) {
       return performPageSync(scopes || []);
     },
     checkNow: function(forceRefresh) {
-      return checkVersionAndSync(Boolean(forceRefresh));
+      return checkVersionAndSync(Boolean(forceRefresh), false);
     }
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', loadSocketScriptAndConnect);
-  } else {
+  function bootRealtime() {
     loadSocketScriptAndConnect();
+    flushPostRedirectHint();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootRealtime);
+  } else {
+    bootRealtime();
   }
 })();
