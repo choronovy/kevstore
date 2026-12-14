@@ -84,13 +84,8 @@
 
       <ul id="kelola-akun-nav" class="nav-content collapse <?= $is_kelola ? 'show' : '' ?>">
         <li>
-          <a href="<?= base_url('user/kelola_akun?search_akun=Leonardo&product=LEONARDO') ?>" class="<?= $akun_produk === 'leonardo' ? 'active' : '' ?>">
-            <i class="bi bi-circle"></i><span>Leonardo</span>
-          </a>
-        </li>
-        <li>
-          <a href="<?= base_url('user/kelola_akun?search_akun=Spotify&product=SPOTIFY') ?>" class="<?= $akun_produk === 'spotify' ? 'active' : '' ?>">
-            <i class="bi bi-circle"></i><span>Spotify</span>
+          <a href="<?= base_url('user/kelola_akun?search_akun=' . rawurlencode('Apple Music') . '&product=' . rawurlencode('APPLE MUSIC')) ?>" class="<?= $akun_produk === 'apple music' ? 'active' : '' ?>">
+            <i class="bi bi-circle"></i><span>Apple Music</span>
           </a>
         </li>
         <li>

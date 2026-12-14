@@ -62,10 +62,10 @@
 
 <main id="main" class="main">
   <?php
-    $bulk_products = !empty($bulk_products) ? $bulk_products : ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'];
-    $bulk_product = in_array(($bulk_product ?? 'SPOTIFY'), $bulk_products, true)
-      ? ($bulk_product ?? 'SPOTIFY')
-      : ($bulk_products[0] ?? 'SPOTIFY');
+    $bulk_products = !empty($bulk_products) ? $bulk_products : ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'];
+    $bulk_product = in_array(($bulk_product ?? 'APPLE MUSIC'), $bulk_products, true)
+      ? ($bulk_product ?? 'APPLE MUSIC')
+      : ($bulk_products[0] ?? 'APPLE MUSIC');
     $bulk_max_user = 0;
     $bulk_zoom_duration = $bulk_zoom_duration ?? null;
   ?>
@@ -84,11 +84,9 @@
                 ? 'Format Adobe: password akun lalu email:password akses:token:uuid; baris pemisah - boleh digunakan. Daftar email, baris Syarat & Ketentuan, lalu Akses email juga didukung. Format pemisah | yang lama tetap didukung.'
                 : ($bulk_product === 'GEMINI'
                   ? 'Format Gemini: tempel daftar bernomor Email, Password, dan 2FA.'
-                  : ($bulk_product === 'SPOTIFY'
-                    ? 'Format Spotify: username|password atau format Email dan Password.'
-                    : ($bulk_product === 'LEONARDO'
-                      ? 'Format Leonardo: email:password | Kredit: 8500 atau tempel username/email saja.'
-                      : 'Format: username|password. Satu akun ditulis dalam satu baris.'))) ?>
+                  : (in_array($bulk_product, ['APPLE MUSIC', 'ZOOM'], true)
+                    ? 'Format ' . ($bulk_product === 'ZOOM' ? 'Zoom' : 'Apple Music') . ': username|password, daftar bernomor (1. email | password), atau format Email & Password.'
+                    : 'Format: username|password. Satu akun ditulis dalam satu baris.')) ?>
             </div>
           </div>
 
@@ -96,7 +94,7 @@
             <label for="bulk_product">Jenis Akun</label>
             <select class="form-control" id="bulk_product" name="product" required>
               <?php foreach ($bulk_products as $product): ?>
-                <option value="<?= htmlspecialchars($product, ENT_QUOTES, 'UTF-8') ?>" <?= $bulk_product === $product ? 'selected' : '' ?>><?= htmlspecialchars(ucfirst(strtolower($product)), ENT_QUOTES, 'UTF-8') ?></option>
+                <option value="<?= htmlspecialchars($product, ENT_QUOTES, 'UTF-8') ?>" <?= $bulk_product === $product ? 'selected' : '' ?>><?= htmlspecialchars(ucwords(strtolower($product)), ENT_QUOTES, 'UTF-8') ?></option>
               <?php endforeach; ?>
             </select>
           </div>
@@ -110,15 +108,6 @@
             </select>
           </div>
 
-          <div class="mb-3" id="bulkLeonardoVariasiField" <?= $bulk_product === 'LEONARDO' ? '' : 'hidden' ?>>
-            <label for="bulk_leonardo_variasi">Variasi Leonardo</label>
-            <select class="form-control" id="bulk_leonardo_variasi" name="durasi_zoom" <?= $bulk_product === 'LEONARDO' ? 'required' : '' ?>>
-              <option value="">Pilih variasi</option>
-              <option value="seedance" <?= $bulk_zoom_duration === 'seedance' ? 'selected' : '' ?>>Seedance</option>
-              <option value="8500_kredit" <?= $bulk_zoom_duration === '8500_kredit' ? 'selected' : '' ?>>8500 Kredit</option>
-            </select>
-          </div>
-
           <div class="mb-3">
             <label>Daftar Akun</label>
             <textarea
@@ -129,11 +118,9 @@
                 ? 'PasswordAkun123&#10;user@hotmail.com:passwordAkses123:token:uuid&#10;&#10;atau&#10;&#10;user1@example.com&#10;user2@example.com&#10;&#10;Syarat &amp; Ketentuan&#10;- Akses email mail.example.com'
                 : ($bulk_product === 'GEMINI'
                   ? '1. Email: user1@gmail.com&#10;- Password: password123 2fa : https://totp.example/#/secret'
-                  : ($bulk_product === 'SPOTIFY'
-                    ? 'username1|password1&#10;&#10;atau&#10;&#10;Email : user@outlook.com&#10;Password : Premium123@'
-                    : ($bulk_product === 'LEONARDO'
-                      ? 'user1@hotmail.com:password123 | Kredit: 8500&#10;user2@hotmail.com:password123 | Kredit: 8500'
-                      : 'username1|password1&#10;username2|password2'))) ?>"
+                  : (in_array($bulk_product, ['APPLE MUSIC', 'ZOOM'], true)
+                    ? 'username1|password1&#10;1. arthurlubo59@orderbyaa.online | Termination$30&#10;&#10;5. Email: vaziga@zovlyx.fun&#10;- Password: Masuk123'
+                    : 'username1|password1&#10;username2|password2')) ?>"
               required></textarea>
           </div>
 
@@ -164,49 +151,37 @@ document.addEventListener('DOMContentLoaded', function () {
   const productTitle = document.getElementById('bulkProductTitle');
   const zoomDurationField = document.getElementById('bulkZoomDurationField');
   const zoomDuration = document.getElementById('bulk_zoom_duration');
-  const leonardoVariasiField = document.getElementById('bulkLeonardoVariasiField');
-  const leonardoVariasi = document.getElementById('bulk_leonardo_variasi');
   if (!productSelect || !accountsInput || !formatHelp || !defaults || !productTitle) return;
 
   function updateBulkFormat() {
     const product = String(productSelect.value || '').trim().toUpperCase();
     const isGemini = product === 'GEMINI';
     const isAdobe = product === 'ADOBE';
-    const isSpotify = product === 'SPOTIFY';
-    const isLeonardo = product === 'LEONARDO';
     const isZoom = product === 'ZOOM';
+    const isAppleOrZoom = product === 'APPLE MUSIC' || isZoom;
     const usesEmailFormat = isGemini || isAdobe;
     zoomDurationField.hidden = !isZoom;
     zoomDuration.required = isZoom;
     zoomDuration.disabled = !isZoom;
     if (!isZoom) zoomDuration.value = '';
-    leonardoVariasiField.hidden = !isLeonardo;
-    leonardoVariasi.required = isLeonardo;
-    leonardoVariasi.disabled = !isLeonardo;
-    if (!isLeonardo) leonardoVariasi.value = '';
     productTitle.textContent = product;
     formatHelp.textContent = isAdobe
       ? 'Format Adobe: password akun lalu email:password akses:token:uuid; baris pemisah - boleh digunakan. Daftar email, baris Syarat & Ketentuan, lalu Akses email juga didukung. Format pemisah | yang lama tetap didukung.'
       : (isGemini
         ? 'Format Gemini: tempel daftar bernomor Email, Password, dan 2FA.'
-        : (isSpotify
-          ? 'Format Spotify: username|password atau format Email dan Password.'
-          : (isLeonardo
-            ? 'Format Leonardo: email:password | Kredit: 8500 atau tempel username/email saja.'
-            : 'Format: username|password. Satu akun ditulis dalam satu baris.')));
+        : (isAppleOrZoom
+          ? 'Format ' + (isZoom ? 'Zoom' : 'Apple Music') + ': username|password, daftar bernomor (1. email | password), atau format Email & Password.'
+          : 'Format: username|password. Satu akun ditulis dalam satu baris.'));
     accountsInput.placeholder = isAdobe
       ? 'PasswordAkun123\nuser@hotmail.com:passwordAkses123:token:uuid\n\natau\n\nuser1@example.com\nuser2@example.com\n\nSyarat & Ketentuan\n- Akses email mail.example.com'
       : (isGemini
         ? '1. Email: user1@gmail.com\n- Password: password123 2fa : https://totp.example/#/secret'
-        : (isSpotify
-          ? 'username1|password1\n\natau\n\nEmail : user@outlook.com\nPassword : Premium123@'
-          : (isLeonardo
-            ? 'user1@hotmail.com:password123 | Kredit: 8500\nuser2@hotmail.com:password123 | Kredit: 8500'
-            : 'username1|password1\nusername2|password2')));
+        : (isAppleOrZoom
+          ? 'username1|password1\n1. arthurlubo59@orderbyaa.online | Termination$30\n\n5. Email: vaziga@zovlyx.fun\n- Password: Masuk123'
+          : 'username1|password1\nusername2|password2'));
     defaults.innerHTML = 'Default: <strong>Nama Akun ' + escapeBulkHtml(product) + '</strong>, <strong>Kategori Belum Terjual</strong>, <strong>Status Aktif</strong>, <strong>Max User 0</strong>.'
       + (usesEmailFormat ? ' Kolom 2FA disimpan untuk ' + (isGemini ? 'Gemini' : 'Adobe') + ' dan boleh kosong.' : '')
-      + (isZoom ? ' Pilih variasi Zoom 14 Hari atau 1 Bulan.' : '')
-      + (isLeonardo ? ' Pilih variasi Leonardo Seedance atau 8500 Kredit.' : '');
+      + (isZoom ? ' Pilih variasi Zoom 14 Hari atau 1 Bulan.' : '');
   }
 
   function escapeBulkHtml(value) {

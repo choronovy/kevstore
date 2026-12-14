@@ -59,19 +59,6 @@ class Admin extends CI_Controller
             return in_array($duration, ['14_hari', '1_bulan'], true) ? $duration : null;
         }
 
-        // Variasi Leonardo
-        if (preg_match('/^LEONARDO(?:\s+(?:SEEDANCE|8500\s+KREDIT))?$/', $product)) {
-            $duration = strtolower(trim((string) $duration));
-            if ($duration === '') {
-                if ($product === 'LEONARDO SEEDANCE') {
-                    $duration = 'seedance';
-                } elseif ($product === 'LEONARDO 8500 KREDIT') {
-                    $duration = '8500_kredit';
-                }
-            }
-            return in_array($duration, ['seedance', '8500_kredit'], true) ? $duration : null;
-        }
-
         return null;
     }
 
@@ -83,19 +70,14 @@ class Admin extends CI_Controller
             return $zoom_duration === '14_hari' ? 'ZOOM 14 HARI' : 'ZOOM 1 BULAN';
         }
 
-        if ($product === 'LEONARDO') {
-            return $zoom_duration === 'seedance' ? 'LEONARDO SEEDANCE' : ($zoom_duration === '8500_kredit' ? 'LEONARDO 8500 KREDIT' : 'LEONARDO');
-        }
-
         return $product;
     }
 
     private function is_single_use_product($product)
     {
         $product = strtoupper(trim((string) $product));
-        return in_array($product, ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ADOBE'], true)
-            || preg_match('/^ZOOM(?:\s|$)/', $product) === 1
-            || preg_match('/^LEONARDO(?:\s|$)/', $product) === 1;
+        return in_array($product, ['APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
+            || preg_match('/^ZOOM(?:\s|$)/', $product) === 1;
     }
 
     private function ensure_account_bin_table()
@@ -140,9 +122,8 @@ class Admin extends CI_Controller
         // memakai masa tunggu lama, yaitu 7 hari.
         $eligible_accounts = $this->db
             ->group_start()
-                ->where_in('nama_akun', ['SPOTIFY', 'LEONARDO', 'ZOOM'])
+                ->where_in('nama_akun', ['APPLE MUSIC', 'ZOOM'])
                 ->or_like('nama_akun', 'ZOOM ', 'after')
-                ->or_like('nama_akun', 'LEONARDO ', 'after')
             ->group_end()
             ->where("LOWER(REPLACE(REPLACE(status, ' ', '_'), '-', '_')) = 'terjual'", null, false)
             ->where('last_edited_at IS NOT NULL', null, false)
@@ -153,9 +134,9 @@ class Admin extends CI_Controller
             $product = strtoupper(trim((string) $account->nama_akun));
             $wait_until = strtotime($account->last_edited_at . ' +7 days');
 
-            // Spotify yang memiliki tanggal expired baru boleh masuk Bin
+            // Apple Music yang memiliki tanggal expired baru boleh masuk Bin
             // setelah tanggal expired terlewati dan 7 hari masa tunggu selesai.
-            if ($product === 'SPOTIFY' && !empty($account->expired_password)) {
+            if ($product === 'APPLE MUSIC' && !empty($account->expired_password)) {
                 $expired_at = strtotime((string) $account->expired_password . ' 23:59:59');
                 if ($expired_at !== false) {
                     $wait_until = max($wait_until, strtotime('+7 days', $expired_at));
@@ -299,7 +280,7 @@ class Admin extends CI_Controller
 
     private function default_account_types()
     {
-        return ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'];
+        return ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'];
     }
 
     private function account_type_slug($name)
@@ -684,7 +665,7 @@ private function get_notification_data()
     {
         $data['akun'] = $this->db->get('akun')->result();
         $dashboard_product = strtoupper(trim((string) $this->input->get('produk')));
-        $dashboard_product = in_array($dashboard_product, ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'], true)
+        $dashboard_product = in_array($dashboard_product, ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true)
             ? $dashboard_product
             : '';
         $data['dashboard_product'] = $dashboard_product;
@@ -697,19 +678,13 @@ if ($dashboard_product !== '') {
             ->where('UPPER(nama_akun)', 'ZOOM')
             ->or_like('UPPER(nama_akun)', 'ZOOM ', 'after')
             ->group_end();
-    } elseif ($dashboard_product === 'LEONARDO') {
-        $available_accounts_query->group_start()
-            ->where('UPPER(nama_akun)', 'LEONARDO')
-            ->or_like('UPPER(nama_akun)', 'LEONARDO ', 'after')
-            ->group_end();
     } else {
         $available_accounts_query->where('nama_akun', $dashboard_product);
     }
 } else {
     $available_accounts_query->group_start()
-        ->where_in('nama_akun', ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'])
+        ->where_in('nama_akun', ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'])
         ->or_like('UPPER(nama_akun)', 'ZOOM ', 'after')
-        ->or_like('UPPER(nama_akun)', 'LEONARDO ', 'after')
         ->group_end();
 }
 
@@ -734,7 +709,7 @@ $data['akun_belum_penuh'] = $available_accounts_query
     {
         $keyword = trim((string) $this->input->get('search_akun'));
         $product = strtoupper(trim((string) $this->input->get('product')));
-        $product = in_array($product, ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'], true)
+        $product = in_array($product, ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true)
             ? $product
             : '';
         $zoom_duration = $this->normalize_zoom_duration($product !== '' ? $product : 'ZOOM', $this->input->get('durasi_zoom'));
@@ -755,17 +730,12 @@ $data['akun_belum_penuh'] = $available_accounts_query
                     ->where('UPPER(nama_akun)', 'ZOOM')
                     ->or_like('UPPER(nama_akun)', 'ZOOM ', 'after')
                     ->group_end();
-            } elseif ($product === 'LEONARDO') {
-                $this->db->group_start()
-                    ->where('UPPER(nama_akun)', 'LEONARDO')
-                    ->or_like('UPPER(nama_akun)', 'LEONARDO ', 'after')
-                    ->group_end();
             } else {
                 $this->db->where('UPPER(nama_akun)', $product);
             }
         }
 
-        if (in_array($product, ['ZOOM', 'LEONARDO'], true) && $zoom_duration !== null) {
+        if ($product === 'ZOOM' && $zoom_duration !== null) {
             $this->db->where('durasi_zoom', $zoom_duration);
         }
 
@@ -1002,11 +972,6 @@ $data['akun_belum_penuh'] = $available_accounts_query
                 return;
             }
 
-            if (strtoupper(trim((string) $nama_akun)) === 'LEONARDO' && $durasi_zoom === null) {
-                $this->respond_akun_error('Pilih variasi Leonardo: Seedance atau 8500 Kredit.', 'admin/tambah_akun');
-                return;
-            }
-
             $data = [
                 'nama_akun'        => $nama_akun,
                 'durasi_zoom'      => $durasi_zoom,
@@ -1082,7 +1047,7 @@ $data['akun_belum_penuh'] = $available_accounts_query
             $data['bulk_products'] = $bulk_products;
             $data['bulk_product'] = in_array($bulk_product, $bulk_products, true)
                 ? $bulk_product
-                : ($bulk_products[0] ?? 'SPOTIFY');
+                : ($bulk_products[0] ?? 'APPLE MUSIC');
             $data['bulk_zoom_duration'] = $this->normalize_zoom_duration(
                 $data['bulk_product'],
                 $this->input->get('durasi_zoom')
@@ -1100,18 +1065,12 @@ $data['akun_belum_penuh'] = $available_accounts_query
         $bulk_product = strtoupper(trim((string) $this->input->post('product')));
         $bulk_product = in_array($bulk_product, $bulk_products, true)
             ? $bulk_product
-            : ($bulk_products[0] ?? 'SPOTIFY');
+            : ($bulk_products[0] ?? 'APPLE MUSIC');
         $bulk_zoom_duration = $this->normalize_zoom_duration($bulk_product, $this->input->post('durasi_zoom'));
 
         if ($bulk_product === 'ZOOM' && $bulk_zoom_duration === null) {
             $this->session->set_flashdata('error', 'Pilih variasi Zoom: 14 Hari atau 1 Bulan.');
             redirect('admin/bulk_tambah_akun?product=ZOOM');
-            return;
-        }
-
-        if ($bulk_product === 'LEONARDO' && $bulk_zoom_duration === null) {
-            $this->session->set_flashdata('error', 'Pilih variasi Leonardo: Seedance atau 8500 Kredit.');
-            redirect('admin/bulk_tambah_akun?product=LEONARDO');
             return;
         }
 
@@ -1321,71 +1280,6 @@ $data['akun_belum_penuh'] = $available_accounts_query
     {
         $rows = [];
 
-        // Format Leonardo mendukung email:password | note (misal: Kredit: 8500)
-        // atau hanya ekstrak username/email dari teks yang ditempel.
-        if ($bulk_product === 'LEONARDO') {
-            preg_match_all(
-                '/(?:^|\R)\s*(?:\d+\.\s*)?Email\s*:\s*([^\s\r\n]+)[^\r\n]*\R\s*(?:[^\p{L}\p{N}\r\n]\s*)?Password\s*:\s*([^\r\n]*)/iu',
-                $bulk_accounts,
-                $matches,
-                PREG_SET_ORDER
-            );
-
-            if (!empty($matches)) {
-                foreach ($matches as $match) {
-                    $rows[] = [
-                        'username' => trim((string) ($match[1] ?? '')),
-                        'password' => trim((string) ($match[2] ?? '')),
-                        'note' => '',
-                        'two_fa' => '',
-                        'website' => '',
-                        'password_akses' => '',
-                    ];
-                }
-                return $rows;
-            }
-
-            $lines = preg_split('/\r\n|\r|\n/', $bulk_accounts);
-            $has_new_format = false;
-
-            foreach ($lines as $line) {
-                $line = trim((string) $line);
-                if ($line === '') continue;
-
-                if (preg_match('/^([A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}):([^|]+)(?:\|\s*(.*))?$/iu', $line, $matches)) {
-                    $has_new_format = true;
-                    $rows[] = [
-                        'username' => trim($matches[1]),
-                        'password' => trim($matches[2]),
-                        'note' => isset($matches[3]) ? trim($matches[3]) : '',
-                        'two_fa' => '',
-                        'website' => '',
-                        'password_akses' => '',
-                    ];
-                }
-            }
-
-            if ($has_new_format) {
-                return $rows;
-            }
-
-            preg_match_all('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/iu', $bulk_accounts, $email_matches);
-
-            foreach ($email_matches[0] ?? [] as $email) {
-                $rows[] = [
-                    'username' => trim((string) $email),
-                    'password' => '',
-                    'note' => '',
-                    'two_fa' => '',
-                    'website' => '',
-                    'password_akses' => '',
-                    'allow_empty_password' => true,
-                ];
-            }
-
-            return $rows;
-        }
-
         // Format Adobe daftar email dengan satu note akses bersama:
         // email-pertama@example.com
         // email-kedua@example.com
@@ -1543,11 +1437,53 @@ $data['akun_belum_penuh'] = $available_accounts_query
             }
         }
 
-        // Format berlabel untuk Gemini, Adobe, dan Spotify:
+        // Format Apple Music dan Zoom mendukung:
+        // 1) 5. Email: user@domain.com \n - Password: Password123
+        // 2) 1. user@domain.com | Password123
+        // 3) username|password
+        if (in_array($bulk_product, ['APPLE MUSIC', 'ZOOM'], true)) {
+            $remaining_text = preg_replace_callback(
+                '/(?:^|\R)\s*(?:\d+\.\s*)?Email\s*:\s*([^\s\r\n]+)[^\r\n]*\R\s*(?:[^\p{L}\p{N}\r\n]\s*)?Password\s*:\s*([^\r\n]*)/iu',
+                static function ($match) use (&$rows) {
+                    $rows[] = [
+                        'username' => trim((string) ($match[1] ?? '')),
+                        'password' => trim((string) ($match[2] ?? '')),
+                        'note' => '',
+                        'two_fa' => '',
+                        'website' => '',
+                        'password_akses' => '',
+                    ];
+                    return "\n";
+                },
+                $bulk_accounts
+            );
+
+            $lines = preg_split('/\r\n|\r|\n/', (string) $remaining_text);
+            foreach ($lines as $line) {
+                $line = trim((string) $line);
+                if ($line === '') {
+                    continue;
+                }
+                $line = preg_replace('/^\d+\.\s+/', '', $line);
+                $parts = explode('|', $line, 3);
+                $rows[] = [
+                    'username' => trim((string) ($parts[0] ?? '')),
+                    'password' => trim((string) ($parts[1] ?? '')),
+                    'note' => trim((string) ($parts[2] ?? '')),
+                    'two_fa' => '',
+                    'website' => '',
+                    'password_akses' => '',
+                ];
+            }
+
+            return $rows;
+        }
+
+        // Format berlabel untuk Gemini dan Adobe:
         // Email: user@example.com
         // Password: password
         // ➞Akses https://contoh.test/ (khusus Adobe, disimpan ke website)
-        if (in_array($bulk_product, ['GEMINI', 'ADOBE', 'SPOTIFY'], true)) {
+        if (in_array($bulk_product, ['GEMINI', 'ADOBE'], true)) {
             preg_match_all(
                 '/(?:^|\R)\s*(?:\d+\.\s*)?Email\s*:\s*([^\s\r\n]+)[^\r\n]*(.*?)(?=(?:\R\s*(?:\d+\.\s*)?Email\s*:)|\z)/isu',
                 $bulk_accounts,
@@ -1758,24 +1694,14 @@ $data['akun_belum_penuh'] = $available_accounts_query
             $row_product = $row['nama_akun'] ?? '';
             $row_zoom_duration = $this->normalize_zoom_duration($row_product, $row['durasi_zoom'] ?? '');
             $is_zoom_product = preg_match('/^ZOOM(?:\s|$)/', strtoupper(trim((string) $row_product))) === 1;
-            $is_leonardo_product = preg_match('/^LEONARDO(?:\s|$)/', strtoupper(trim((string) $row_product))) === 1;
 
             if ($is_zoom_product && $row_zoom_duration === null) {
                 $skipped++;
                 continue;
             }
 
-            if ($is_leonardo_product && $row_zoom_duration === null) {
-                $skipped++;
-                continue;
-            }
-
             if ($is_zoom_product) {
                 $row_product = $this->bulk_account_name('ZOOM', $row_zoom_duration);
-            }
-
-            if ($is_leonardo_product) {
-                $row_product = $this->bulk_account_name('LEONARDO', $row_zoom_duration);
             }
 
             $username_key = strtolower($row_username);
@@ -2420,7 +2346,7 @@ $data['akun_belum_penuh'] = $available_accounts_query
         $posted_zoom_duration = $this->input->post('durasi_zoom');
         $old_product = strtoupper(trim((string) ($akun_old->nama_akun ?? '')));
         $new_product = strtoupper(trim((string) $nama_akun));
-        $is_same_variasi_product = ($old_product === $new_product) && in_array($new_product, ['ZOOM', 'LEONARDO'], true);
+        $is_same_variasi_product = ($old_product === $new_product) && ($new_product === 'ZOOM');
         $durasi_zoom = $posted_zoom_duration === null && $is_same_variasi_product
                 ? ($akun_old->durasi_zoom ?? null)
                 : $this->normalize_zoom_duration($nama_akun, $posted_zoom_duration);
@@ -2429,14 +2355,6 @@ $data['akun_belum_penuh'] = $available_accounts_query
             echo json_encode([
                 'status' => 'error',
                 'message' => 'Pilih variasi Zoom: 14 Hari atau 1 Bulan.'
-            ]);
-            return;
-        }
-
-        if (strtoupper(trim((string) $nama_akun)) === 'LEONARDO' && $durasi_zoom === null) {
-            echo json_encode([
-                'status' => 'error',
-                'message' => 'Pilih variasi Leonardo: Seedance atau 8500 Kredit.'
             ]);
             return;
         }
@@ -2492,7 +2410,7 @@ $data['akun_belum_penuh'] = $available_accounts_query
         date_default_timezone_set('Asia/Jakarta');
 
         $return_to = trim((string) ($this->input->post('return_to') ?: $this->input->get('return_to')));
-        if (!preg_match('/^admin(?:\?produk=(?:SPOTIFY|LEONARDO|GEMINI|ZOOM|ADOBE)|\/kelola_akun(?:\?[A-Za-z0-9_%+&=.-]*)?)?$/', $return_to)) {
+        if (!preg_match('/^admin(?:\?produk=(?:APPLE(?:\+|%20|\s)MUSIC|GEMINI|ZOOM|ADOBE)|\/kelola_akun(?:\?[A-Za-z0-9_%+&=.-]*)?)?$/', $return_to)) {
             $return_to = 'admin';
         }
 
@@ -2538,11 +2456,6 @@ $data['akun_belum_penuh'] = $available_accounts_query
 
             if (strtoupper(trim((string) $nama_akun)) === 'ZOOM' && $durasi_zoom === null) {
                 $this->respond_akun_error('Pilih variasi Zoom: 14 Hari atau 1 Bulan.', 'admin/edit_akun/' . $id . '?return_to=' . rawurlencode($return_to));
-                return;
-            }
-
-            if (strtoupper(trim((string) $nama_akun)) === 'LEONARDO' && $durasi_zoom === null) {
-                $this->respond_akun_error('Pilih variasi Leonardo: Seedance atau 8500 Kredit.', 'admin/edit_akun/' . $id . '?return_to=' . rawurlencode($return_to));
                 return;
             }
 

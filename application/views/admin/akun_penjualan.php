@@ -1,5 +1,5 @@
 <?php
-$products = ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'];
+$products = ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'];
 $period = strtolower(trim((string) $this->input->get('periode')));
 $period = in_array($period, ['harian', 'mingguan', 'semua'], true) ? $period : 'harian';
 $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
@@ -59,7 +59,7 @@ $periodSalesTotal = array_sum($sales);
 $allSalesTotal = array_sum($allSales);
 ?>
 <style>
-.sales-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:20px}.sales-chart-card,.stock-card{margin:0!important;height:100%}.sales-filter{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}.sales-filter label{display:block;color:#dbe7ff;font-size:13px;font-weight:700;margin-bottom:6px}.sales-filter select{min-width:240px;background:#081225!important;border:1px solid #16366f!important;color:#fff!important;border-radius:10px;padding:9px 12px}.sales-filter-note{color:#8fa5cf;font-size:12px}.sales-summary{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:20px}.sales-summary-item{background:rgba(15,35,75,.62);border:1px solid rgba(96,165,250,.16);border-radius:12px;padding:13px}.sales-summary-item.total-period{border-color:rgba(96,165,250,.42)}.sales-summary-item.total-all{border-color:rgba(34,197,94,.42)}.sales-summary-item span{display:block;color:#8fa5cf;font-size:11px}.sales-summary-item strong{font-size:22px;color:#fff}.stock-alert{display:flex;align-items:flex-start;gap:12px;border:1px solid;border-radius:13px;padding:14px;margin-bottom:12px}.stock-alert.safe{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.35)}.stock-alert.warning{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.35)}.stock-alert.danger{background:rgba(239,68,68,.09);border-color:rgba(239,68,68,.4)}.stock-alert i{font-size:21px}.stock-alert.safe i{color:#4ade80}.stock-alert.warning i{color:#fbbf24}.stock-alert.danger i{color:#f87171}.stock-alert strong{display:block;color:#fff}.stock-alert small{color:#9db1d6}.stock-ok{text-align:center;color:#8fa5cf;padding:55px 10px}.stock-ok i{display:block;color:#4ade80;font-size:38px;margin-bottom:10px}@media(max-width:1199px){.sales-summary{grid-template-columns:repeat(4,1fr)}}@media(max-width:991px){.sales-layout{grid-template-columns:1fr}.sales-summary{grid-template-columns:repeat(2,1fr)}}@media(max-width:575px){.sales-summary{grid-template-columns:1fr}.sales-filter select{width:100%;min-width:0}}
+.sales-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:20px}.sales-chart-card,.stock-card{margin:0!important;height:100%}.sales-filter{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}.sales-filter label{display:block;color:#dbe7ff;font-size:13px;font-weight:700;margin-bottom:6px}.sales-filter select{min-width:240px;background:#081225!important;border:1px solid #16366f!important;color:#fff!important;border-radius:10px;padding:9px 12px}.sales-filter-note{color:#8fa5cf;font-size:12px}.sales-summary{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:20px}.sales-summary-item{background:rgba(15,35,75,.62);border:1px solid rgba(96,165,250,.16);border-radius:12px;padding:13px}.sales-summary-item.total-period{border-color:rgba(96,165,250,.42)}.sales-summary-item.total-all{border-color:rgba(34,197,94,.42)}.sales-summary-item span{display:block;color:#8fa5cf;font-size:11px}.sales-summary-item strong{font-size:22px;color:#fff}.stock-alert{display:flex;align-items:flex-start;gap:12px;border:1px solid;border-radius:13px;padding:14px;margin-bottom:12px}.stock-alert.safe{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.35)}.stock-alert.warning{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.35)}.stock-alert.danger{background:rgba(239,68,68,.09);border-color:rgba(239,68,68,.4)}.stock-alert i{font-size:21px}.stock-alert.safe i{color:#4ade80}.stock-alert.warning i{color:#fbbf24}.stock-alert.danger i{color:#f87171}.stock-alert strong{display:block;color:#fff}.stock-alert small{color:#9db1d6}.stock-ok{text-align:center;color:#8fa5cf;padding:55px 10px}.stock-ok i{display:block;color:#4ade80;font-size:38px;margin-bottom:10px}@media(max-width:1199px){.sales-summary{grid-template-columns:repeat(4,1fr)}}@media(max-width:991px){.sales-layout{grid-template-columns:1fr}.sales-summary{grid-template-columns:repeat(2,1fr)}}@media(max-width:575px){.sales-summary{grid-template-columns:1fr}.sales-filter select{width:100%;min-width:0}}
 </style>
 <style>
 .stock-zoom-breakdown{display:flex;flex-direction:column;gap:5px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(148,163,184,.18);color:#c7d7f5;font-size:12px}.stock-zoom-breakdown b{color:#fff}.zoom-stock-state{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:999px;font-size:10px;font-style:normal;font-weight:700}.zoom-stock-state.safe{background:rgba(34,197,94,.14);color:#4ade80}.zoom-stock-state.warning{background:rgba(245,158,11,.14);color:#fbbf24}.zoom-stock-state.danger{background:rgba(239,68,68,.14);color:#f87171}
@@ -71,8 +71,7 @@ $allSalesTotal = array_sum($allSales);
 .sales-summary-item::before{content:"";position:absolute;inset:0;pointer-events:none}
 .sales-summary-item span,.sales-summary-item strong{position:relative;z-index:1}
 .sales-summary-item:hover{transform:translateY(-2px);filter:brightness(1.08)}
-.sales-summary-item.product-spotify{border-color:#16a34a;background:#0b2632}.sales-summary-item.product-spotify::before{background:linear-gradient(135deg,rgba(34,197,94,.15),transparent 65%)}
-.sales-summary-item.product-leonardo{border-color:#ef4444;background:#17223b}.sales-summary-item.product-leonardo::before{background:linear-gradient(135deg,rgba(239,68,68,.15),transparent 65%)}
+.sales-summary-item.product-apple-music{border-color:#ec4899;background:#26122c}.sales-summary-item.product-apple-music::before{background:linear-gradient(135deg,rgba(236,72,153,.16),transparent 65%)}
 .sales-summary-item.product-gemini{border-color:#eab308;background:#19283a}.sales-summary-item.product-gemini::before{background:linear-gradient(135deg,rgba(234,179,8,.15),transparent 65%)}
 .sales-summary-item.product-zoom{border-color:#3b82f6;background:#10294a}.sales-summary-item.product-zoom::before{background:linear-gradient(135deg,rgba(59,130,246,.16),transparent 65%)}
 .sales-summary-item.product-adobe{border-color:#a855f7;background:#182344}.sales-summary-item.product-adobe::before{background:linear-gradient(135deg,rgba(168,85,247,.16),transparent 65%)}
@@ -92,7 +91,7 @@ $allSalesTotal = array_sum($allSales);
     <div class="sales-filter-note"><?= htmlspecialchars($periodLabels[$period], ENT_QUOTES, 'UTF-8') ?></div>
   </form>
   <div class="sales-summary">
-    <?php foreach ($products as $product): ?><div class="sales-summary-item product-<?= strtolower($product) ?>"><span><?= ucfirst(strtolower($product)) ?> Terjual</span><strong><?= (int) $sales[$product] ?></strong></div><?php endforeach; ?>
+    <?php foreach ($products as $product): ?><div class="sales-summary-item product-<?= strtolower(str_replace(' ', '-', $product)) ?>"><span><?= ucwords(strtolower($product)) ?> Terjual</span><strong><?= (int) $sales[$product] ?></strong></div><?php endforeach; ?>
     <div class="sales-summary-item total-period"><span>Total <?= htmlspecialchars($periodLabels[$period], ENT_QUOTES, 'UTF-8') ?></span><strong><?= (int) $periodSalesTotal ?></strong></div>
     <div class="sales-summary-item total-all"><span>Total Penjualan Semuanya</span><strong><?= (int) $allSalesTotal ?></strong></div>
   </div>
@@ -132,7 +131,7 @@ $allSalesTotal = array_sum($allSales);
         <div class="stock-alert <?= $stock_class ?>">
           <i class="bi <?= $stock_icon ?>"></i>
           <div>
-            <strong><?= ucfirst(strtolower($product)) ?></strong>
+            <strong><?= ucwords(strtolower($product)) ?></strong>
             <small><?= $stock_message ?></small>
             <?php if ($product === 'ZOOM'): ?>
               <div class="stock-zoom-breakdown">
@@ -154,7 +153,7 @@ $allSalesTotal = array_sum($allSales);
 </section>
 <script type="application/json" id="salesChartSeries"><?= json_encode(array_values($sales)) ?></script>
 <script>
-document.addEventListener('DOMContentLoaded',function(){if(typeof ApexCharts==='undefined')return;window.kevstoreSalesChart=new ApexCharts(document.querySelector('#accountSalesChart'),{series:[{name:'Akun Terjual',data:<?= json_encode(array_values($sales)) ?>}],chart:{type:'line',height:360,toolbar:{show:false},background:'transparent'},stroke:{curve:'smooth',width:4},markers:{size:6,strokeWidth:3,hover:{size:8}},colors:['#60a5fa'],dataLabels:{enabled:false},xaxis:{categories:<?= json_encode(array_map('ucfirst', array_map('strtolower', $products))) ?>,labels:{style:{colors:'#8fa5cf'}}},yaxis:{min:0,forceNiceScale:true,labels:{style:{colors:'#8fa5cf'},formatter:function(v){return Math.round(v)}}},grid:{borderColor:'rgba(148,163,184,.12)'},tooltip:{theme:'dark'}});window.kevstoreSalesChart.render();});
+document.addEventListener('DOMContentLoaded',function(){if(typeof ApexCharts==='undefined')return;window.kevstoreSalesChart=new ApexCharts(document.querySelector('#accountSalesChart'),{series:[{name:'Akun Terjual',data:<?= json_encode(array_values($sales)) ?>}],chart:{type:'line',height:360,toolbar:{show:false},background:'transparent'},stroke:{curve:'smooth',width:4},markers:{size:6,strokeWidth:3,hover:{size:8}},colors:['#60a5fa'],dataLabels:{enabled:false},xaxis:{categories:<?= json_encode(array_map(function($p){return ucwords(strtolower($p));}, $products)) ?>,labels:{style:{colors:'#8fa5cf'}}},yaxis:{min:0,forceNiceScale:true,labels:{style:{colors:'#8fa5cf'},formatter:function(v){return Math.round(v)}}},grid:{borderColor:'rgba(148,163,184,.12)'},tooltip:{theme:'dark'}});window.kevstoreSalesChart.render();});
 window.kevstoreRealtimeSync=function(doc){
   const curSummary=document.querySelector('.sales-summary');
   const newSummary=doc.querySelector('.sales-summary');

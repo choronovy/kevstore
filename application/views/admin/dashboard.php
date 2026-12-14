@@ -1,5 +1,5 @@
 <?php
-$products = ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'];
+$products = ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'];
 $problemStatuses = ['deactived', 'tidak_preimum', 'lainnya', 'ban', 'verif'];
 $stats = ['total' => count($akun ?? []), 'aktif' => 0, 'bermasalah' => 0];
 $unsold = array_fill_keys($products, 0);
@@ -8,7 +8,6 @@ foreach (($akun ?? []) as $account) {
     $status = strtolower(str_replace([' ', '-'], '_', trim((string) ($account->status ?? ''))));
     $product = strtoupper(trim((string) ($account->nama_akun ?? '')));
     if (preg_match('/^ZOOM(?:\s|$)/', $product)) $product = 'ZOOM';
-    if (preg_match('/^LEONARDO(?:\s|$)/', $product)) $product = 'LEONARDO';
     if ($status === 'aktif') $stats['aktif']++;
     if (in_array($status, $problemStatuses, true)) $stats['bermasalah']++;
     if (isset($unsold[$product]) && ($account->kategori ?? '') === 'belum_terjual' && $status === 'aktif') {
@@ -24,8 +23,7 @@ $metricCards = [
 ];
 
 $productVisuals = [
-    'SPOTIFY' => ['bi-music-note-beamed', 'product-card-spotify'],
-    'LEONARDO' => ['bi-palette', 'product-card-leonardo'],
+    'APPLE MUSIC' => ['bi-music-note-beamed', 'product-card-apple-music'],
     'GEMINI' => ['bi-stars', 'product-card-gemini'],
     'ZOOM' => ['bi-camera-video', 'product-card-zoom'],
     'ADOBE' => ['bi-brush', 'product-card-adobe'],
@@ -33,12 +31,12 @@ $productVisuals = [
 
 foreach ($products as $product) {
     $visual = $productVisuals[$product] ?? ['bi-box-seam', 'product-card-default'];
-    $metricCards[] = [ucfirst(strtolower($product)), $unsold[$product], $visual[0], 'customers-card ' . $visual[1], base_url('admin?produk=' . rawurlencode($product)) . '#available-accounts', 'Belum terjual', 'Klik untuk lihat'];
+    $metricCards[] = [ucwords(strtolower($product)), $unsold[$product], $visual[0], 'customers-card ' . $visual[1], base_url('admin?produk=' . rawurlencode($product)) . '#available-accounts', 'Belum terjual', 'Klik untuk lihat'];
 }
 ?>
 
 <style>
-.admin-dashboard-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}.dashboard-main-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.metric-link{text-decoration:none!important}.metric-link.metric-summary{grid-column:span 4}.metric-link.metric-product{grid-column:span 3}.metric-card{margin:0!important;min-height:126px;transition:.2s}.metric-card:hover{transform:translateY(-3px);border-color:rgba(96,165,250,.38)!important}.metric-card .card-body{padding:20px}.metric-card .card-title{margin:0 0 14px;font-size:14px}.metric-card .card-title span{color:#94a3b8!important;font-size:12px;font-weight:500}.metric-product .metric-card{min-height:112px}.metric-product .metric-card .card-body{padding:18px}.metric-copy h6{font-size:30px;font-weight:800;color:#fff!important;margin:0 0 4px;line-height:1}.metric-copy span{font-size:12px}.metric-product .metric-copy h6{font-size:28px}.dashboard .metric-card .card-icon{width:56px;height:56px;border-radius:50%!important;flex:0 0 56px;font-size:24px}.metric-product .card-icon{width:46px!important;height:46px!important;flex-basis:46px;font-size:20px}.dashboard .sales-card .card-icon{background:rgba(59,130,246,.15)!important;color:#60a5fa!important;box-shadow:0 0 22px rgba(59,130,246,.24)}.dashboard .revenue-card .card-icon{background:rgba(34,197,94,.15)!important;color:#22c55e!important;box-shadow:0 0 22px rgba(34,197,94,.22)}.dashboard .customers-card .card-icon{background:rgba(239,68,68,.15)!important;color:#f87171!important;box-shadow:0 0 22px rgba(239,68,68,.18)}.product-card-spotify{border-color:rgba(34,197,94,.25)!important}.product-card-spotify .card-icon{background:rgba(34,197,94,.16)!important;color:#4ade80!important}.product-card-leonardo{border-color:rgba(249,115,22,.3)!important}.product-card-leonardo .card-icon{background:rgba(249,115,22,.16)!important;color:#fb923c!important}.product-card-gemini{border-color:rgba(96,165,250,.3)!important}.product-card-gemini .card-icon{background:rgba(96,165,250,.16)!important;color:#93c5fd!important}.product-card-zoom{border-color:rgba(45,212,191,.3)!important}.product-card-zoom .card-icon{background:rgba(45,212,191,.16)!important;color:#5eead4!important}.product-card-adobe{border-color:rgba(248,113,113,.3)!important}.product-card-adobe .card-icon{background:rgba(248,113,113,.16)!important;color:#f87171!important}.dashboard-table-card{grid-column:1/-1;margin:0!important}.dashboard-table-card .card-title span{color:#94a3b8!important;font-size:12px;font-weight:500}.dashboard-table-card #tableAkun thead{background:rgba(255,255,255,.03)!important}.dashboard-table-card #tableAkun th{white-space:nowrap}.dashboard-table-card code.text-info{color:#67e8f9!important;font-weight:600}.bg-border-success{background-color:rgba(34,197,94,.12)!important;color:#4ade80!important;border:1px solid #22c55e!important;padding:4px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;display:inline-block!important}.bg-border-danger{background-color:rgba(239,68,68,.12)!important;color:#f87171!important;border:1px solid #ef4444!important;padding:4px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;display:inline-block!important}.badge-private{background-color:rgba(59,130,246,.12)!important;color:#60a5fa!important;border:1px solid #3b82f6!important;padding:4px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;display:inline-block!important}.badge-sharing{background-color:rgba(234,179,8,.12)!important;color:#facc15!important;border:1px solid #eab308!important;padding:4px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;display:inline-block!important}.dashboard-action-btn{width:34px;height:34px;border-radius:10px!important;display:inline-flex!important;align-items:center;justify-content:center;margin-right:4px}.dashboard-notifications{margin:0!important;height:calc(100vh - 142px);min-height:520px;overflow:hidden}.dashboard-notifications .card-body{height:100%;display:flex;flex-direction:column}.dashboard-notifications .card-title{margin-bottom:16px}.dashboard-notif-list{overflow:auto;min-height:0;padding-right:4px;scrollbar-width:none;-ms-overflow-style:none}.dashboard-notif-list::-webkit-scrollbar{display:none}.notif-group{margin-bottom:12px}.notif-card{width:100%;border:1px solid rgba(255,255,255,.08);background:#0b1f3a;border-radius:16px;padding:15px 16px;display:grid;grid-template-columns:42px 1fr auto auto;gap:10px;align-items:center;text-align:left;color:#fff;transition:.2s;border-left:4px solid transparent}.notif-card:hover{border-color:rgba(96,165,250,.32);background:#102947}.notif-card.notif-danger{border-left-color:#ef4444}.notif-card.notif-warning{border-left-color:#facc15}.notif-card[aria-expanded=true] .notif-chevron{transform:rotate(180deg)}.notif-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(239,68,68,.13);color:#f87171}.notif-warning .notif-icon{background:rgba(250,204,21,.12);color:#facc15;box-shadow:0 0 18px rgba(250,204,21,.18)}.notif-title{font-size:13px;font-weight:700;color:#fff}.notif-desc,.notif-info{font-size:12px;color:#94a3b8}.notif-info span{display:inline-block;background:rgba(255,255,255,.04);padding:3px 7px;border-radius:8px;margin-top:5px}.notif-count{background:#ef4444;color:#fff!important;border-radius:999px;min-width:24px;height:24px;padding:0 7px;display:grid;place-items:center;font-size:11px;font-weight:700}.notif-warning .notif-count{background:#facc15;color:#123a72!important}.notif-chevron{color:#94a3b8;transition:.2s}.notif-account-list{background:linear-gradient(180deg,rgba(11,31,58,.96),rgba(8,18,35,.96));border:1px solid rgba(250,204,21,.18);border-top:0;border-radius:0 0 14px 14px;padding:10px 12px 8px;margin:-7px 5px 0}.notif-account-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 6px;border-bottom:1px solid rgba(148,163,184,.12)}.notif-account-item:last-child{border-bottom:0}.notif-account-name{color:#fff;font-size:13px;font-weight:700}.notif-account-meta{color:#8fa5cf;font-size:12px}.btn-notif-edit{background:#facc15!important;border-color:#facc15!important;color:#123a72!important;border-radius:8px!important;font-weight:700!important}.btn-notif-edit:hover{background:#fde047!important;border-color:#fde047!important;color:#0b2d5c!important}.dashboard-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.dashboard-controls{display:flex;gap:10px;flex-wrap:wrap}.dashboard-controls select,.dashboard-controls input{background:#081225!important;border:1px solid #16366f!important;color:#fff!important;border-radius:9px;padding:8px 10px}.dashboard-controls input{min-width:220px}.dashboard-pagination{display:flex;justify-content:space-between;align-items:center;color:#8fa5cf;font-size:12px;margin-top:14px}.dashboard-pagination button{background:#12234a;color:#cfe0ff;border:1px solid #244783;border-radius:7px;padding:6px 10px;margin-left:5px}.dashboard-pagination button:disabled{opacity:.4}.empty-notification{text-align:center;padding:42px 10px;color:#8095bf}.empty-notification i{font-size:34px;color:#4ade80;display:block;margin-bottom:10px}@media(max-width:1199px){.admin-dashboard-grid{grid-template-columns:1fr}.dashboard-notifications{height:auto;min-height:0}.dashboard-main-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.metric-link.metric-summary,.metric-link.metric-product{grid-column:span 2}}@media(max-width:767px){.metric-link.metric-summary,.metric-link.metric-product{grid-column:span 3}.notif-account-list{padding-left:12px}}@media(max-width:575px){.dashboard-main-grid{grid-template-columns:1fr}.metric-link.metric-summary,.metric-link.metric-product{grid-column:1/-1}.dashboard-controls,.dashboard-controls input,.dashboard-controls select{width:100%}.dashboard-pagination{align-items:flex-start;flex-direction:column;gap:10px}.notif-card{grid-template-columns:42px 1fr auto}.notif-chevron{display:none}}
+.admin-dashboard-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}.dashboard-main-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.metric-link{text-decoration:none!important}.metric-link.metric-summary{grid-column:span 4}.metric-link.metric-product{grid-column:span 3}.metric-card{margin:0!important;min-height:126px;transition:.2s}.metric-card:hover{transform:translateY(-3px);border-color:rgba(96,165,250,.38)!important}.metric-card .card-body{padding:20px}.metric-card .card-title{margin:0 0 14px;font-size:14px}.metric-card .card-title span{color:#94a3b8!important;font-size:12px;font-weight:500}.metric-product .metric-card{min-height:112px}.metric-product .metric-card .card-body{padding:18px}.metric-copy h6{font-size:30px;font-weight:800;color:#fff!important;margin:0 0 4px;line-height:1}.metric-copy span{font-size:12px}.metric-product .metric-copy h6{font-size:28px}.dashboard .metric-card .card-icon{width:56px;height:56px;border-radius:50%!important;flex:0 0 56px;font-size:24px}.metric-product .card-icon{width:46px!important;height:46px!important;flex-basis:46px;font-size:20px}.dashboard .sales-card .card-icon{background:rgba(59,130,246,.15)!important;color:#60a5fa!important;box-shadow:0 0 22px rgba(59,130,246,.24)}.dashboard .revenue-card .card-icon{background:rgba(34,197,94,.15)!important;color:#22c55e!important;box-shadow:0 0 22px rgba(34,197,94,.22)}.dashboard .customers-card .card-icon{background:rgba(239,68,68,.15)!important;color:#f87171!important;box-shadow:0 0 22px rgba(239,68,68,.18)}.product-card-apple-music{border-color:rgba(236,72,153,.35)!important}.product-card-apple-music .card-icon{background:rgba(236,72,153,.16)!important;color:#f472b6!important}.product-card-gemini{border-color:rgba(96,165,250,.3)!important}.product-card-gemini .card-icon{background:rgba(96,165,250,.16)!important;color:#93c5fd!important}.product-card-zoom{border-color:rgba(45,212,191,.3)!important}.product-card-zoom .card-icon{background:rgba(45,212,191,.16)!important;color:#5eead4!important}.product-card-adobe{border-color:rgba(248,113,113,.3)!important}.product-card-adobe .card-icon{background:rgba(248,113,113,.16)!important;color:#f87171!important}.dashboard-table-card{grid-column:1/-1;margin:0!important}.dashboard-table-card .card-title span{color:#94a3b8!important;font-size:12px;font-weight:500}.dashboard-table-card #tableAkun thead{background:rgba(255,255,255,.03)!important}.dashboard-table-card #tableAkun th{white-space:nowrap}.dashboard-table-card code.text-info{color:#67e8f9!important;font-weight:600}.bg-border-success{background-color:rgba(34,197,94,.12)!important;color:#4ade80!important;border:1px solid #22c55e!important;padding:4px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;display:inline-block!important}.bg-border-danger{background-color:rgba(239,68,68,.12)!important;color:#f87171!important;border:1px solid #ef4444!important;padding:4px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;display:inline-block!important}.badge-private{background-color:rgba(59,130,246,.12)!important;color:#60a5fa!important;border:1px solid #3b82f6!important;padding:4px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;display:inline-block!important}.badge-sharing{background-color:rgba(234,179,8,.12)!important;color:#facc15!important;border:1px solid #eab308!important;padding:4px 10px!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;display:inline-block!important}.dashboard-action-btn{width:34px;height:34px;border-radius:10px!important;display:inline-flex!important;align-items:center;justify-content:center;margin-right:4px}.dashboard-notifications{margin:0!important;height:calc(100vh - 142px);min-height:520px;overflow:hidden}.dashboard-notifications .card-body{height:100%;display:flex;flex-direction:column}.dashboard-notifications .card-title{margin-bottom:16px}.dashboard-notif-list{overflow:auto;min-height:0;padding-right:4px;scrollbar-width:none;-ms-overflow-style:none}.dashboard-notif-list::-webkit-scrollbar{display:none}.notif-group{margin-bottom:12px}.notif-card{width:100%;border:1px solid rgba(255,255,255,.08);background:#0b1f3a;border-radius:16px;padding:15px 16px;display:grid;grid-template-columns:42px 1fr auto auto;gap:10px;align-items:center;text-align:left;color:#fff;transition:.2s;border-left:4px solid transparent}.notif-card:hover{border-color:rgba(96,165,250,.32);background:#102947}.notif-card.notif-danger{border-left-color:#ef4444}.notif-card.notif-warning{border-left-color:#facc15}.notif-card[aria-expanded=true] .notif-chevron{transform:rotate(180deg)}.notif-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(239,68,68,.13);color:#f87171}.notif-warning .notif-icon{background:rgba(250,204,21,.12);color:#facc15;box-shadow:0 0 18px rgba(250,204,21,.18)}.notif-title{font-size:13px;font-weight:700;color:#fff}.notif-desc,.notif-info{font-size:12px;color:#94a3b8}.notif-info span{display:inline-block;background:rgba(255,255,255,.04);padding:3px 7px;border-radius:8px;margin-top:5px}.notif-count{background:#ef4444;color:#fff!important;border-radius:999px;min-width:24px;height:24px;padding:0 7px;display:grid;place-items:center;font-size:11px;font-weight:700}.notif-warning .notif-count{background:#facc15;color:#123a72!important}.notif-chevron{color:#94a3b8;transition:.2s}.notif-account-list{background:linear-gradient(180deg,rgba(11,31,58,.96),rgba(8,18,35,.96));border:1px solid rgba(250,204,21,.18);border-top:0;border-radius:0 0 14px 14px;padding:10px 12px 8px;margin:-7px 5px 0}.notif-account-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 6px;border-bottom:1px solid rgba(148,163,184,.12)}.notif-account-item:last-child{border-bottom:0}.notif-account-name{color:#fff;font-size:13px;font-weight:700}.notif-account-meta{color:#8fa5cf;font-size:12px}.btn-notif-edit{background:#facc15!important;border-color:#facc15!important;color:#123a72!important;border-radius:8px!important;font-weight:700!important}.btn-notif-edit:hover{background:#fde047!important;border-color:#fde047!important;color:#0b2d5c!important}.dashboard-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}.dashboard-controls{display:flex;gap:10px;flex-wrap:wrap}.dashboard-controls select,.dashboard-controls input{background:#081225!important;border:1px solid #16366f!important;color:#fff!important;border-radius:9px;padding:8px 10px}.dashboard-controls input{min-width:220px}.dashboard-pagination{display:flex;justify-content:space-between;align-items:center;color:#8fa5cf;font-size:12px;margin-top:14px}.dashboard-pagination button{background:#12234a;color:#cfe0ff;border:1px solid #244783;border-radius:7px;padding:6px 10px;margin-left:5px}.dashboard-pagination button:disabled{opacity:.4}.empty-notification{text-align:center;padding:42px 10px;color:#8095bf}.empty-notification i{font-size:34px;color:#4ade80;display:block;margin-bottom:10px}@media(max-width:1199px){.admin-dashboard-grid{grid-template-columns:1fr}.dashboard-notifications{height:auto;min-height:0}.dashboard-main-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.metric-link.metric-summary,.metric-link.metric-product{grid-column:span 2}}@media(max-width:767px){.metric-link.metric-summary,.metric-link.metric-product{grid-column:span 3}.notif-account-list{padding-left:12px}}@media(max-width:575px){.dashboard-main-grid{grid-template-columns:1fr}.metric-link.metric-summary,.metric-link.metric-product{grid-column:1/-1}.dashboard-controls,.dashboard-controls input,.dashboard-controls select{width:100%}.dashboard-pagination{align-items:flex-start;flex-direction:column;gap:10px}.notif-card{grid-template-columns:42px 1fr auto}.notif-chevron{display:none}}
 </style>
 <style>
 .dashboard-notif-list .notif-group{overflow:hidden;border:1px solid rgba(255,255,255,.07);border-left:4px solid transparent;border-radius:16px;background:#0b1f3a;box-shadow:0 6px 22px rgba(0,0,0,.22)}
@@ -80,10 +78,10 @@ foreach ($products as $product) {
 </style>
 
 <style>
-/* Lima kartu produk dalam satu baris dan ikon mengikuti kartu ringkasan. */
+/* Empat kartu produk dalam satu baris dan ikon mengikuti kartu ringkasan. */
 @media (min-width:1200px){
-  .dashboard-main-grid{grid-template-columns:repeat(15,minmax(0,1fr))!important}
-  .metric-link.metric-summary{grid-column:span 5!important}
+  .dashboard-main-grid{grid-template-columns:repeat(12,minmax(0,1fr))!important}
+  .metric-link.metric-summary{grid-column:span 4!important}
   .metric-link.metric-product{grid-column:span 3!important}
 }
 .dashboard .metric-product .metric-card .d-flex.align-items-center{
@@ -125,12 +123,9 @@ foreach ($products as $product) {
   margin:0!important;
   text-align:center!important;
 }
-.product-card-spotify{border-color:rgba(34,197,94,.42)!important}
-.dashboard .product-card-spotify .card-icon{color:#4ade80!important;background:rgba(34,197,94,.14)!important}
-.dashboard .product-card-spotify .card-icon i{color:#4ade80!important}
-.product-card-leonardo{border-color:rgba(239,68,68,.42)!important}
-.dashboard .product-card-leonardo .card-icon{color:#f87171!important;background:rgba(239,68,68,.14)!important}
-.dashboard .product-card-leonardo .card-icon i{color:#f87171!important}
+.product-card-apple-music{border-color:rgba(236,72,153,.45)!important}
+.dashboard .product-card-apple-music .card-icon{color:#f472b6!important;background:rgba(236,72,153,.14)!important}
+.dashboard .product-card-apple-music .card-icon i{color:#f472b6!important}
 .product-card-gemini{border-color:rgba(234,179,8,.44)!important}
 .dashboard .product-card-gemini .card-icon{color:#facc15!important;background:rgba(234,179,8,.14)!important}
 .dashboard .product-card-gemini .card-icon i{color:#facc15!important}
@@ -160,13 +155,9 @@ foreach ($products as $product) {
 .dashboard .metric-product .card-body{position:relative;z-index:1}
 .dashboard .metric-product .card-title,.dashboard .metric-product .metric-copy h6{color:#fff!important}
 
-.dashboard .product-card-spotify{border-color:#16a34a!important;box-shadow:inset 0 0 28px rgba(34,197,94,.06)}
-.dashboard .product-card-spotify::before{background:linear-gradient(135deg,rgba(34,197,94,.13),transparent 58%)}
-.dashboard .product-card-spotify .card-icon{background:#123f35!important;color:#4ade80!important;border:1px solid rgba(74,222,128,.35)}
-
-.dashboard .product-card-leonardo{border-color:#ef4444!important;box-shadow:inset 0 0 28px rgba(239,68,68,.06)}
-.dashboard .product-card-leonardo::before{background:linear-gradient(135deg,rgba(239,68,68,.13),transparent 58%)}
-.dashboard .product-card-leonardo .card-icon{background:#48233a!important;color:#fb7185!important;border:1px solid rgba(251,113,133,.35)}
+.dashboard .product-card-apple-music{border-color:#ec4899!important;box-shadow:inset 0 0 28px rgba(236,72,153,.07)}
+.dashboard .product-card-apple-music::before{background:linear-gradient(135deg,rgba(236,72,153,.14),transparent 58%)}
+.dashboard .product-card-apple-music .card-icon{background:#481d3d!important;color:#f472b6!important;border:1px solid rgba(244,114,182,.38)}
 
 .dashboard .product-card-gemini{border-color:#eab308!important;box-shadow:inset 0 0 28px rgba(234,179,8,.06)}
 .dashboard .product-card-gemini::before{background:linear-gradient(135deg,rgba(234,179,8,.13),transparent 58%)}
@@ -290,32 +281,25 @@ foreach ($products as $product) {
               <?php
                 $account_name = strtoupper(trim((string) ($account->nama_akun ?? '')));
                 $is_zoom = preg_match('/^ZOOM(?:\s|$)/', $account_name) === 1;
-                $is_leonardo = preg_match('/^LEONARDO(?:\s|$)/', $account_name) === 1;
-                $product = $is_zoom ? 'ZOOM' : ($is_leonardo ? 'LEONARDO' : $account_name);
+                $product = $is_zoom ? 'ZOOM' : $account_name;
                 $zoom_duration = (string) ($account->durasi_zoom ?? '');
                 if ($zoom_duration === '' && $account_name === 'ZOOM 14 HARI') $zoom_duration = '14_hari';
                 if ($zoom_duration === '' && $account_name === 'ZOOM 1 BULAN') $zoom_duration = '1_bulan';
-                if ($zoom_duration === '' && $account_name === 'LEONARDO SEEDANCE') $zoom_duration = 'seedance';
-                if ($zoom_duration === '' && $account_name === 'LEONARDO 8500 KREDIT') $zoom_duration = '8500_kredit';
                 $zoom_duration_label = '';
                 if ($is_zoom) {
                   $zoom_duration_label = $zoom_duration === '14_hari'
                     ? '14 Hari'
                     : ($zoom_duration === '1_bulan' ? '1 Bulan' : '');
-                } elseif ($is_leonardo) {
-                  $zoom_duration_label = $zoom_duration === 'seedance'
-                    ? 'Seedance'
-                    : ($zoom_duration === '8500_kredit' ? '8500 Kredit' : '');
                 }
-                $display_name = $is_zoom ? 'ZOOM' : ($is_leonardo ? 'LEONARDO' : ($account->nama_akun ?? '-'));
+                $display_name = $is_zoom ? 'ZOOM' : ($account->nama_akun ?? '-');
                 $category = (string) ($account->kategori ?? '');
-                $limit = $product === 'ADOBE' ? 2 : (in_array($product, ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM'], true) ? 1 : ($category === 'private' ? 1 : 4));
+                $limit = $product === 'ADOBE' ? 2 : (in_array($product, ['APPLE MUSIC', 'GEMINI', 'ZOOM'], true) ? 1 : ($category === 'private' ? 1 : 4));
                 $maxUser = (int) ($account->max_user ?? 0);
               ?>
               <tr id="akun-item-<?= (int) $account->id_akun ?>" data-product="<?= htmlspecialchars($product, ENT_QUOTES, 'UTF-8') ?>" data-search="<?= htmlspecialchars(strtolower(implode(' ', [$account_name, $product, $zoom_duration_label, $account->username ?? '', $account->password ?? '', $category, $maxUser])), ENT_QUOTES, 'UTF-8') ?>">
                 <td>
                   <strong><?= htmlspecialchars($display_name, ENT_QUOTES, 'UTF-8') ?></strong>
-                  <?php if (($is_zoom || $is_leonardo) && $zoom_duration_label !== ''): ?>
+                  <?php if ($is_zoom && $zoom_duration_label !== ''): ?>
                     <small class="d-block text-info mt-1"><?= htmlspecialchars($zoom_duration_label, ENT_QUOTES, 'UTF-8') ?></small>
                   <?php endif; ?>
                 </td>
@@ -554,18 +538,9 @@ function dashboardFallbackCopy(text) {
   });
 }
 
-function getSpotifyCopyText(username, password) {
+function getAppleMusicCopyText(username, password) {
   return `Username : ${username}
-Password : ${password}
-Di ketik ulang ka jangan di salin
-❗️Dilarang ganti username & email
-❗️Melanggar peraturan diatas nogaransi
-❗️Disarankan 1-2 device saja loginya
-❗️Garansi 25 hari selama durasi
-❗️Tidak boleh mengganti nama/foto profile selama berlangganan (rawan terdeteksi sistem)
-
-TIPS:
-sebelum login disarankan Clear Data dulu untuk pengguna android dan Install ulang app spotify untuk pengguna iOS, agar terhindari dari incorrect password padahal sudah benar`;
+Password : ${password}`;
 }
 
 function getZoomCopyText(username, password) {
@@ -576,15 +551,6 @@ Buka zoom.com.
 Pilih Sign In with Email.
 WAJIB: Ketik ulang email dan password secara manual. Jangan menggunakan copy-paste.
 Jika muncul permintaan verifikasi, silakan klik Skip saja.`;
-}
-
-function getLeonardoCopyText(username, password) {
-  return `Mohon untuk dibaca
-Username : ${username}
-Password : ${password}
-1. Buka Leonardo.
-2. Pilih Sign in with canva.
-3. WAJIB: Ketik ulang email dan Jangan menggunakan copy-paste.`;
 }
 
 function getAdobeCopyText(username, password) {
@@ -608,15 +574,13 @@ document.addEventListener('click', function (event) {
   const password = String(button.dataset.password || '');
   const copyText = product === 'GEMINI'
     ? twoFa
-    : (product === 'SPOTIFY'
-      ? getSpotifyCopyText(username, password)
+    : (product === 'APPLE MUSIC'
+      ? getAppleMusicCopyText(username, password)
       : (product === 'ZOOM'
         ? getZoomCopyText(username, password)
-        : (product === 'LEONARDO'
-          ? getLeonardoCopyText(username, password)
-          : (product === 'ADOBE'
-            ? getAdobeCopyText(username, password)
-            : `Username: ${username}\nPassword: ${password}`))));
+        : (product === 'ADOBE'
+          ? getAdobeCopyText(username, password)
+          : `Username: ${username}\nPassword: ${password}`)));
 
   if (product === 'GEMINI' && twoFa === '') {
     alert('Data 2FA Gemini masih kosong. Isi 2FA terlebih dahulu.');

@@ -634,7 +634,7 @@
 
   $is_password_exp_page = (($page_title ?? '') === 'Ganti Password Exp');
   $bulk_product = strtoupper(trim((string) $this->input->get('product')));
-  $bulk_product = in_array($bulk_product, ['SPOTIFY', 'LEONARDO', 'GROK'], true) ? $bulk_product : 'GROK';
+  $bulk_product = in_array($bulk_product, ['APPLE MUSIC', 'GROK'], true) ? $bulk_product : 'GROK';
   ?>
   <!-- kelola-akun-table-fix-v3-manual-controls -->
 

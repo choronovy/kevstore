@@ -62,10 +62,10 @@
 
 <main id="main" class="main">
   <?php
-    $bulk_product = in_array(($bulk_product ?? 'GROK'), ['SPOTIFY', 'LEONARDO', 'GROK'], true)
+    $bulk_product = in_array(($bulk_product ?? 'GROK'), ['APPLE MUSIC', 'GROK'], true)
       ? ($bulk_product ?? 'GROK')
       : 'GROK';
-    $bulk_max_user = in_array($bulk_product, ['SPOTIFY', 'LEONARDO'], true) ? 1 : 0;
+    $bulk_max_user = $bulk_product === 'APPLE MUSIC' ? 1 : 0;
   ?>
   <div class="pagetitle">
     <h1>Bulk Tambah Akun</h1>
@@ -78,20 +78,16 @@
           <input type="hidden" name="product" value="<?= htmlspecialchars($bulk_product, ENT_QUOTES, 'UTF-8') ?>">
           <div class="mb-4">
             <h5 class="card-title mb-1">Tambah Stok <?= htmlspecialchars($bulk_product, ENT_QUOTES, 'UTF-8') ?></h5>
-            <div class="bulk-help"><?= $bulk_product === 'SPOTIFY'
-              ? 'Format Spotify: username|password|catatan atau format Email dan Password.'
-              : ($bulk_product === 'LEONARDO'
-                ? 'Format Leonardo: Akun 1, username/email, lalu pemisah. Hanya username yang disimpan.'
-                : 'Satu akun per baris. Format: username|password|catatan') ?></div>
+            <div class="bulk-help"><?= $bulk_product === 'APPLE MUSIC'
+              ? 'Format Apple Music: username|password, daftar bernomor (1. email | password), atau format Email & Password.'
+              : 'Satu akun per baris. Format: username|password|catatan' ?></div>
           </div>
 
           <div class="mb-3">
             <label>Daftar Akun</label>
-            <textarea name="bulk_accounts" class="form-control" placeholder="<?= $bulk_product === 'SPOTIFY'
-              ? 'username1|password1&#10;&#10;atau&#10;&#10;Email : user@outlook.com&#10;Password : Premium123@'
-              : ($bulk_product === 'LEONARDO'
-                ? 'Akun 1&#10;user1@hotmail.com&#10;&#10;==================&#10;&#10;Akun 2&#10;user2@hotmail.com'
-                : 'user1@gmail.com|password123|akun utama&#10;user2@gmail.com|pass456&#10;user3@gmail.com|mypass789|catatan opsional') ?>" required></textarea>
+            <textarea name="bulk_accounts" class="form-control" placeholder="<?= $bulk_product === 'APPLE MUSIC'
+              ? 'username1|password1&#10;1. arthurlubo59@orderbyaa.online | Termination$30&#10;&#10;3. Email: witarupa45@dusasla.com&#10;- Password: Masuk@123'
+              : 'user1@gmail.com|password123|akun utama&#10;user2@gmail.com|pass456&#10;user3@gmail.com|mypass789|catatan opsional' ?>" required></textarea>
           </div>
 
           <div class="bulk-defaults mb-4">

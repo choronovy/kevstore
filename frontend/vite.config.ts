@@ -14,7 +14,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://kevs.my.id',
+        target: 'https://kevstore.web.id',
         changeOrigin: true,
         secure: true,
       },

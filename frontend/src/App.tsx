@@ -737,7 +737,7 @@ function Sidebar({
             type="button"
             onClick={() => {
               closeAccountMenu();
-              window.location.href = "https://kevs.my.id/admin";
+              window.location.href = "https://kevstore.web.id/admin";
             }}
             className={cn(
               "flex h-11 w-full items-center gap-3 rounded-md px-4 text-sm font-semibold transition",

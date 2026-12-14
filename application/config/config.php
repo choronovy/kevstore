@@ -24,7 +24,15 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |
 */
 
-	$config['base_url'] = 'https://kevs.my.id/';
+$rt_http_host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+$rt_host_only = preg_replace('/:\d+$/', '', $rt_http_host);
+if (in_array($rt_host_only, array('localhost', '127.0.0.1', '::1'), true)) {
+	$rt_scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+	$rt_dir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? ''))), '/');
+	$config['base_url'] = $rt_scheme . '://' . $rt_http_host . ($rt_dir !== '' ? $rt_dir : '') . '/';
+} else {
+	$config['base_url'] = 'https://kevstore.web.id/';
+}
 
 
 

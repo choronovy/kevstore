@@ -427,7 +427,7 @@ private function get_notification_data()
     {
         $data['akun'] = $this->db->get('akun')->result();
         $dashboard_product = strtoupper(trim((string) $this->input->get('produk')));
-        $dashboard_product = in_array($dashboard_product, ['SPOTIFY', 'GROK', 'LEONARDO', 'GEMINI'], true)
+        $dashboard_product = in_array($dashboard_product, ['APPLE MUSIC', 'GROK', 'GEMINI'], true)
             ? $dashboard_product
             : '';
         $data['dashboard_product'] = $dashboard_product;
@@ -435,14 +435,7 @@ private function get_notification_data()
         // akun yang masih bisa dipakai di dashboard
         $available_accounts_query = $this->db->from('akun');
         if ($dashboard_product !== '') {
-            if ($dashboard_product === 'LEONARDO') {
-                $available_accounts_query->group_start()
-                    ->where('UPPER(nama_akun)', 'LEONARDO')
-                    ->or_like('UPPER(nama_akun)', 'LEONARDO ', 'after')
-                    ->group_end();
-            } else {
-                $available_accounts_query->where('nama_akun', $dashboard_product);
-            }
+            $available_accounts_query->where('nama_akun', $dashboard_product);
         }
         $data['akun_belum_penuh'] = $available_accounts_query
             // Tabel dashboard hanya menampilkan akun yang benar-benar masih aktif/tersedia.
@@ -648,7 +641,7 @@ private function get_notification_data()
         if (!$this->input->post()) {
             $data = $this->get_notification_data();
             $bulk_product = strtoupper(trim((string) $this->input->get('product')));
-            $data['bulk_product'] = in_array($bulk_product, ['SPOTIFY', 'LEONARDO', 'GROK'], true)
+            $data['bulk_product'] = in_array($bulk_product, ['APPLE MUSIC', 'GROK'], true)
                 ? $bulk_product
                 : 'GROK';
 
@@ -662,59 +655,41 @@ private function get_notification_data()
 
         $bulk_accounts = (string) $this->input->post('bulk_accounts');
         $bulk_product = strtoupper(trim((string) $this->input->post('product')));
-        $bulk_product = in_array($bulk_product, ['SPOTIFY', 'LEONARDO', 'GROK'], true)
+        $bulk_product = in_array($bulk_product, ['APPLE MUSIC', 'GROK'], true)
             ? $bulk_product
             : 'GROK';
         $bulk_max_user = 0;
         $rows = [];
 
-        if ($bulk_product === 'LEONARDO') {
-            preg_match_all(
+        if ($bulk_product === 'APPLE MUSIC') {
+            $remaining_text = preg_replace_callback(
                 '/(?:^|\R)\s*(?:\d+\.\s*)?Email\s*:\s*([^\s\r\n]+)[^\r\n]*\R\s*(?:[^\p{L}\p{N}\r\n]\s*)?Password\s*:\s*([^\r\n]*)/iu',
-                $bulk_accounts,
-                $matches,
-                PREG_SET_ORDER
-            );
-
-            if (!empty($matches)) {
-                foreach ($matches as $match) {
+                static function ($match) use (&$rows) {
                     $rows[] = [
                         'username' => trim((string) ($match[1] ?? '')),
                         'password' => trim((string) ($match[2] ?? '')),
                         'note' => '',
                     ];
-                }
-            } else {
-                preg_match_all('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/iu', $bulk_accounts, $email_matches);
-
-                foreach ($email_matches[0] ?? [] as $email) {
-                    $rows[] = [
-                        'username' => trim((string) $email),
-                        'password' => '',
-                        'note' => '',
-                    ];
-                }
-            }
-        }
-
-        if ($bulk_product === 'SPOTIFY') {
-            preg_match_all(
-                '/(?:^|\R)\s*(?:\d+\.\s*)?Email\s*:\s*([^\s\r\n]+)[^\r\n]*\R\s*(?:[^\p{L}\p{N}\r\n]\s*)?Password\s*:\s*([^\r\n]*)/iu',
-                $bulk_accounts,
-                $matches,
-                PREG_SET_ORDER
+                    return "\n";
+                },
+                $bulk_accounts
             );
 
-            foreach ($matches as $match) {
+            $lines = preg_split('/\r\n|\r|\n/', (string) $remaining_text);
+            foreach ($lines as $line) {
+                $line = trim((string) $line);
+                if ($line === '') {
+                    continue;
+                }
+                $line = preg_replace('/^\d+\.\s+/', '', $line);
+                $parts = explode('|', $line, 3);
                 $rows[] = [
-                    'username' => trim((string) ($match[1] ?? '')),
-                    'password' => trim((string) ($match[2] ?? '')),
-                    'note' => '',
+                    'username' => trim((string) ($parts[0] ?? '')),
+                    'password' => trim((string) ($parts[1] ?? '')),
+                    'note' => trim((string) ($parts[2] ?? '')),
                 ];
             }
-        }
-
-        if (empty($rows) && $bulk_product !== 'LEONARDO') {
+        } else {
             $lines = preg_split('/\r\n|\r|\n/', $bulk_accounts);
             foreach ($lines as $line) {
                 $line = trim((string) $line);
@@ -740,7 +715,7 @@ private function get_notification_data()
             $row_password = $row['password'];
             $row_note = $row['note'];
 
-            if ($row_username === '' || ($row_password === '' && $bulk_product !== 'LEONARDO')) {
+            if ($row_username === '' || $row_password === '') {
                 $skipped++;
                 continue;
             }
@@ -1146,7 +1121,7 @@ private function get_notification_data()
 
         // limit berdasarkan kategori
         $product = strtoupper(trim((string) $akun->nama_akun));
-        $is_single_use_product = in_array($product, ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ADOBE'], true)
+        $is_single_use_product = in_array($product, ['APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
             || preg_match('/^ZOOM(?:\s|$)/', $product) === 1;
         $max_limit = $product === 'ADOBE' ? 2 : ($is_single_use_product ? 1 : (($akun->kategori == 'private') ? 1 : 4));
 
@@ -1223,7 +1198,7 @@ private function get_notification_data()
         }
 
         $product = strtoupper(trim((string) $akun->nama_akun));
-        $is_single_use_product = in_array($product, ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ADOBE'], true)
+        $is_single_use_product = in_array($product, ['APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
             || preg_match('/^ZOOM(?:\s|$)/', $product) === 1;
         $limit = $product === 'ADOBE' ? 2 : ($is_single_use_product ? 1 : (($akun->kategori == 'private') ? 1 : 4));
 

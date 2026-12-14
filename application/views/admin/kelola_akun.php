@@ -305,9 +305,9 @@
   }
 
   .kelola-layout-row > .col-xxl-3 { display: none; }
-  .kelola-metric-grid { display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
+  .kelola-metric-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
   .kelola-metric-link { text-decoration:none!important; min-width:0; }
-  .kelola-metric-link.summary { grid-column:span 5; }
+  .kelola-metric-link.summary { grid-column:span 4; }
   .kelola-metric-link.product { grid-column:span 3; }
   .kelola-metric-card { height:156px; min-height:156px; margin:0!important; transition:.2s; }
   .kelola-metric-card:hover { transform:translateY(-3px); border-color:rgba(96,165,250,.38)!important; }
@@ -325,10 +325,10 @@
   .kelola-metric-total .kelola-metric-icon { color:#6366f1; background:rgba(99,102,241,.14); }
   .kelola-metric-active .kelola-metric-icon { color:#22c55e; background:rgba(34,197,94,.14); }
   .kelola-metric-problem .kelola-metric-icon { color:#f97316; background:rgba(249,115,22,.14); }
-  .kelola-product-spotify { border-color:rgba(34,197,94,.42)!important; }
-  .kelola-product-spotify .kelola-metric-icon { color:#4ade80; background:rgba(34,197,94,.14); }
-  .kelola-product-leonardo { border-color:rgba(239,68,68,.42)!important; }
-  .kelola-product-leonardo .kelola-metric-icon { color:#f87171; background:rgba(239,68,68,.14); }
+  .kelola-product-apple-music { border-color:rgba(236,72,153,.42)!important; }
+  .kelola-product-apple-music .kelola-metric-icon { color:#f472b6; background:rgba(236,72,153,.14); }
+
+
   .kelola-product-gemini { border-color:rgba(234,179,8,.44)!important; }
   .kelola-product-gemini .kelola-metric-icon { color:#facc15; background:rgba(234,179,8,.14); }
   .kelola-product-zoom { border-color:rgba(59,130,246,.44)!important; }
@@ -677,7 +677,7 @@
 
   $is_password_exp_page = (($page_title ?? '') === 'Ganti Password Exp');
   $bulk_product = strtoupper(trim((string) ($selected_product ?? $this->input->get('product'))));
-  $bulk_product = in_array($bulk_product, ['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'], true) ? $bulk_product : '';
+  $bulk_product = in_array($bulk_product, ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true) ? $bulk_product : '';
   $selected_zoom_duration = $selected_zoom_duration ?? null;
   ?>
   <!-- kelola-akun-table-fix-v3-manual-controls -->
@@ -743,7 +743,7 @@
       foreach ($all_summary_accounts as $summary_account) {
         $account_product = strtoupper(trim((string) ($summary_account->nama_akun ?? '')));
         if (preg_match('/^ZOOM(?:\s|$)/', $account_product)) $account_product = 'ZOOM';
-        if (preg_match('/^LEONARDO(?:\s|$)/', $account_product)) $account_product = 'LEONARDO';
+
 
         if ($selected_summary_product !== '' && $account_product !== $selected_summary_product) {
           continue;
@@ -757,19 +757,12 @@
           if ($account_zoom_duration !== $selected_zoom_duration) continue;
         }
 
-        if ($selected_summary_product === 'LEONARDO' && !empty($selected_zoom_duration)) {
-          $account_leo_variasi = (string) ($summary_account->durasi_zoom ?? '');
-          $stored_account_name = strtoupper(trim((string) ($summary_account->nama_akun ?? '')));
-          if ($account_leo_variasi === '' && $stored_account_name === 'LEONARDO SEEDANCE') $account_leo_variasi = 'seedance';
-          if ($account_leo_variasi === '' && $stored_account_name === 'LEONARDO 8500 KREDIT') $account_leo_variasi = '8500_kredit';
-          if ($account_leo_variasi !== $selected_zoom_duration) continue;
-        }
 
         $summary_accounts[] = $summary_account;
       }
 
       $summary = ['total' => count($summary_accounts), 'aktif' => 0, 'bermasalah' => 0];
-      $summary_products = array_fill_keys(['SPOTIFY', 'LEONARDO', 'GEMINI', 'ZOOM', 'ADOBE'], 0);
+      $summary_products = array_fill_keys(['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], 0);
       foreach ($summary_accounts as $summary_account) {
         $summary_status = kevstore_effective_akun_status($summary_account->status ?? '', $summary_account->note ?? '');
         if ($summary_status === 'aktif') $summary['aktif']++;
@@ -780,7 +773,7 @@
         $summary_status = kevstore_effective_akun_status($summary_account->status ?? '', $summary_account->note ?? '');
         $summary_product = strtoupper(trim((string) ($summary_account->nama_akun ?? '')));
         if (preg_match('/^ZOOM(?:\s|$)/', $summary_product)) $summary_product = 'ZOOM';
-        if (preg_match('/^LEONARDO(?:\s|$)/', $summary_product)) $summary_product = 'LEONARDO';
+
         if (
           isset($summary_products[$summary_product])
           && ($summary_account->kategori ?? '') === 'belum_terjual'
@@ -791,17 +784,14 @@
       }
       $summary_total = max(1, (int) $summary['total']);
       $summary_scope_name = $selected_summary_product !== ''
-        ? ucfirst(strtolower($selected_summary_product))
+        ? ucwords(strtolower($selected_summary_product))
         : '';
       if ($selected_summary_product === 'ZOOM' && !empty($selected_zoom_duration)) {
         $summary_scope_name .= $selected_zoom_duration === '14_hari' ? ' 14 Hari' : ' 1 Bulan';
       }
-      if ($selected_summary_product === 'LEONARDO' && !empty($selected_zoom_duration)) {
-        $summary_scope_name .= $selected_zoom_duration === 'seedance' ? ' Seedance' : ' 8500 Kredit';
-      }
       $summary_scope_params = [];
       if ($selected_summary_product !== '') $summary_scope_params['product'] = $selected_summary_product;
-      if (in_array($selected_summary_product, ['ZOOM', 'LEONARDO'], true) && !empty($selected_zoom_duration)) {
+      if ($selected_summary_product === 'ZOOM' && !empty($selected_zoom_duration)) {
         $summary_scope_params['durasi_zoom'] = $selected_zoom_duration;
       }
       $summary_total_url = base_url('admin/kelola_akun' . (!empty($summary_scope_params) ? '?' . http_build_query($summary_scope_params) : ''));
@@ -811,8 +801,8 @@
         [$summary_scope_name !== '' ? 'Total Akun ' . $summary_scope_name : 'Total Seluruh Akun', $summary['total'], 'bi-box', 'summary', 'kelola-metric-total', $summary_total_url, '100%', $summary_scope_name !== '' ? 'Semua akun ' . $summary_scope_name : 'Semua akun', 'text-warning'],
         ['Akun Aktif', $summary['aktif'], 'bi-check-circle', 'summary', 'kelola-metric-active', $summary_active_url, round(($summary['aktif'] / $summary_total) * 100) . '%', 'Status aktif', 'text-success'],
         ['Akun Bermasalah', $summary['bermasalah'], 'bi-exclamation-octagon', 'summary', 'kelola-metric-problem', base_url('admin/akun_bermasalah'), round(($summary['bermasalah'] / $summary_total) * 100) . '%', 'Perlu dicek', 'text-danger'],
-        ['Spotify', $summary_products['SPOTIFY'], 'bi-music-note-beamed', 'product', 'kelola-product-spotify', base_url('admin/kelola_akun?product=SPOTIFY&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
-        ['Leonardo', $summary_products['LEONARDO'], 'bi-palette', 'product', 'kelola-product-leonardo', base_url('admin/kelola_akun?product=LEONARDO&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
+        ['Apple Music', $summary_products['APPLE MUSIC'], 'bi-music-note-beamed', 'product', 'kelola-product-apple-music', base_url('admin/kelola_akun?product=' . rawurlencode('APPLE MUSIC') . '&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
+
         ['Gemini', $summary_products['GEMINI'], 'bi-stars', 'product', 'kelola-product-gemini', base_url('admin/kelola_akun?product=GEMINI&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
         ['Zoom', $summary_products['ZOOM'], 'bi-camera-video', 'product', 'kelola-product-zoom', base_url('admin/kelola_akun?product=ZOOM&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
         ['Adobe', $summary_products['ADOBE'], 'bi-brush', 'product', 'kelola-product-adobe', base_url('admin/kelola_akun?product=ADOBE&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
@@ -1205,8 +1195,8 @@
                 <label class="form-label" for="kelola_product">Jenis akun</label>
                 <select class="form-control" id="kelola_product" name="product" onchange="this.form.submit()">
                   <option value="">Semua jenis akun</option>
-                  <?php foreach (['LEONARDO', 'SPOTIFY', 'GEMINI', 'ZOOM', 'ADOBE'] as $filter_product): ?>
-                    <option value="<?= $filter_product ?>" <?= ($selected_product ?? '') === $filter_product ? 'selected' : '' ?>><?= ucfirst(strtolower($filter_product)) ?></option>
+                  <?php foreach (['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'] as $filter_product): ?>
+                    <option value="<?= $filter_product ?>" <?= ($selected_product ?? '') === $filter_product ? 'selected' : '' ?>><?= ucwords(strtolower($filter_product)) ?></option>
                   <?php endforeach; ?>
                 </select>
               </div>
@@ -1217,16 +1207,6 @@
                     <option value="">Semua variasi</option>
                     <option value="14_hari" <?= $selected_zoom_duration === '14_hari' ? 'selected' : '' ?>>14 Hari</option>
                     <option value="1_bulan" <?= $selected_zoom_duration === '1_bulan' ? 'selected' : '' ?>>1 Bulan</option>
-                  </select>
-                </div>
-              <?php endif; ?>
-              <?php if (($selected_product ?? '') === 'LEONARDO'): ?>
-                <div>
-                  <label class="form-label" for="kelola_leonardo_variasi">Variasi Leonardo</label>
-                  <select class="form-control" id="kelola_leonardo_variasi" name="durasi_zoom" onchange="this.form.submit()">
-                    <option value="">Semua variasi</option>
-                    <option value="seedance" <?= $selected_zoom_duration === 'seedance' ? 'selected' : '' ?>>Seedance</option>
-                    <option value="8500_kredit" <?= $selected_zoom_duration === '8500_kredit' ? 'selected' : '' ?>>8500 Kredit</option>
                   </select>
                 </div>
               <?php endif; ?>
@@ -1327,22 +1307,19 @@
                         <?php
                           $row_account_name = strtoupper(trim((string) ($a->nama_akun ?? '')));
                           $row_is_zoom = preg_match('/^ZOOM(?:\s|$)/', $row_account_name) === 1;
-                          $row_is_leonardo = preg_match('/^LEONARDO(?:\s|$)/', $row_account_name) === 1;
+
                           $row_zoom_duration = (string) ($a->durasi_zoom ?? '');
                           if ($row_zoom_duration === '' && $row_account_name === 'ZOOM 14 HARI') $row_zoom_duration = '14_hari';
                           if ($row_zoom_duration === '' && $row_account_name === 'ZOOM 1 BULAN') $row_zoom_duration = '1_bulan';
-                          if ($row_zoom_duration === '' && $row_account_name === 'LEONARDO SEEDANCE') $row_zoom_duration = 'seedance';
-                          if ($row_zoom_duration === '' && $row_account_name === 'LEONARDO 8500 KREDIT') $row_zoom_duration = '8500_kredit';
-                          $row_display_name = $row_is_zoom ? 'ZOOM' : ($row_is_leonardo ? 'LEONARDO' : ($a->nama_akun ?? ''));
+
+
+                          $row_display_name = $row_is_zoom ? 'ZOOM' : ($a->nama_akun ?? '');
                         ?>
                         <strong>
                           <?= htmlspecialchars($row_display_name, ENT_QUOTES, 'UTF-8') ?>
                         </strong>
                         <?php if ($row_is_zoom && in_array($row_zoom_duration, ['14_hari', '1_bulan'], true)): ?>
                           <small class="d-block text-info mt-1"><?= $row_zoom_duration === '14_hari' ? '14 Hari' : '1 Bulan' ?></small>
-                        <?php endif; ?>
-                        <?php if ($row_is_leonardo && in_array($row_zoom_duration, ['seedance', '8500_kredit'], true)): ?>
-                          <small class="d-block text-info mt-1"><?= $row_zoom_duration === 'seedance' ? 'Seedance' : '8500 Kredit' ?></small>
                         <?php endif; ?>
                       </td>
 
