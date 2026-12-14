@@ -454,8 +454,33 @@ private function get_notification_data()
         $this->load->view('templates/footer');
     }
 
+    private function is_realtime_partial_request()
+    {
+        return $this->input->server('HTTP_X_REALTIME_PARTIAL') === '1';
+    }
+
+    private function render_page_with_chrome($view, array $data)
+    {
+        if ($this->is_realtime_partial_request()) {
+            $data['rt_partial'] = true;
+            $this->load->view($view, $data);
+            return;
+        }
+
+        $data = array_merge($data, $this->get_notification_data());
+
+        $this->load->view('templates/header');
+        $this->load->view('templates/topbar', $data);
+        $this->load->view('templates/sidebar');
+        $this->load->view($view, $data);
+        $this->load->view('templates/footer');
+    }
+
     public function kelola_akun()
     {
+        if ($this->is_realtime_partial_request() && function_exists('session_write_close')) {
+            @session_write_close();
+        }
         $keyword = trim((string) $this->input->get('search_akun'));
         $tanggal_mulai = $this->normalize_date($this->input->get('tanggal_mulai'));
         $tanggal_selesai = $this->normalize_date($this->input->get('tanggal_selesai'));
@@ -499,17 +524,15 @@ private function get_notification_data()
         $data['tanggal_mulai'] = $tanggal_mulai;
         $data['tanggal_selesai'] = $tanggal_selesai;
 
-        $data = array_merge($data, $this->get_notification_data());
-
-        $this->load->view('templates/header');
-        $this->load->view('templates/topbar', $data);
-        $this->load->view('templates/sidebar');
-        $this->load->view('user/kelola_akun', $data);
-        $this->load->view('templates/footer');
+        $this->render_page_with_chrome('user/kelola_akun', $data);
     }
 
     public function deactived()
     {
+        if ($this->is_realtime_partial_request() && function_exists('session_write_close')) {
+            @session_write_close();
+        }
+
         $status_filter = "LOWER(REPLACE(REPLACE(status, ' ', '_'), '-', '_')) IN ('deactived', 'tidak_preimum', 'lainnya', 'ban', 'verif')";
 
         $data['akun'] = $this->db
@@ -521,17 +544,15 @@ private function get_notification_data()
         $data['page_title'] = 'Deactived';
         $data['table_title'] = 'Data Akun Deactived';
 
-        $data = array_merge($data, $this->get_notification_data());
-
-        $this->load->view('templates/header');
-        $this->load->view('templates/topbar', $data);
-        $this->load->view('templates/sidebar');
-        $this->load->view('user/kelola_akun', $data);
-        $this->load->view('templates/footer');
+        $this->render_page_with_chrome('user/kelola_akun', $data);
     }
 
     public function ganti_password_exp()
     {
+        if ($this->is_realtime_partial_request() && function_exists('session_write_close')) {
+            @session_write_close();
+        }
+
         $today = date('Y-m-d');
         $expired_date = "CASE WHEN expired_password REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN expired_password ELSE NULL END";
 
@@ -545,13 +566,7 @@ private function get_notification_data()
         $data['page_title'] = 'Ganti Password Exp';
         $data['table_title'] = 'Data Akun Harus Ganti Password';
 
-        $data = array_merge($data, $this->get_notification_data());
-
-        $this->load->view('templates/header');
-        $this->load->view('templates/topbar', $data);
-        $this->load->view('templates/sidebar');
-        $this->load->view('user/kelola_akun', $data);
-        $this->load->view('templates/footer');
+        $this->render_page_with_chrome('user/kelola_akun', $data);
     }
 
     public function tambah_akun()

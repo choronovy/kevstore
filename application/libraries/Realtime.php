@@ -62,19 +62,34 @@ class Realtime
      */
     public function get_version_payload()
     {
-        if (!$this->ensure_sync_table()) {
+        if (!isset($this->ci->db)) {
             return array(
                 'version' => '0',
                 'scopes' => array(),
             );
         }
 
-        $rows = $this->ci->db
-            ->select('scope, version')
-            ->from('sync_state')
-            ->order_by('scope', 'ASC')
-            ->get()
-            ->result();
+        $query = $this->fetch_sync_state_query();
+        if ($query === false) {
+            if (!$this->ensure_sync_table()) {
+                return array(
+                    'version' => '0',
+                    'scopes' => array(),
+                );
+            }
+            $query = $this->fetch_sync_state_query();
+        } else {
+            $this->table_checked = true;
+        }
+
+        if ($query === false) {
+            return array(
+                'version' => '0',
+                'scopes' => array(),
+            );
+        }
+
+        $rows = $query->result();
 
         if (empty($rows)) {
             return array(
@@ -113,7 +128,8 @@ class Realtime
             'socketPath' => '/' . trim((string) ($this->config['socket_path'] ?? '/realtime/socket.io'), '/'),
             'versionUrl' => (string) $version_url,
             'initialVersion' => $version_info['version'],
-            'pollIntervalMs' => max(1500, (int) ($this->config['poll_interval_ms'] ?? 3000)),
+            'pollIntervalMs' => max(800, (int) ($this->config['poll_interval_ms'] ?? 1000)),
+            'wsSafetyPollMs' => max(800, (int) ($this->config['ws_safety_poll_ms'] ?? 1000)),
         );
     }
 
@@ -154,6 +170,28 @@ class Realtime
             'version' => $version_info['version'],
             'timestamp' => date('c'),
         ));
+    }
+
+    protected function fetch_sync_state_query()
+    {
+        if ($this->table_checked) {
+            return $this->ci->db
+                ->select('scope, version')
+                ->from('sync_state')
+                ->order_by('scope', 'ASC')
+                ->get();
+        }
+
+        $prev_debug = $this->ci->db->db_debug;
+        $this->ci->db->db_debug = false;
+        $query = $this->ci->db
+            ->select('scope, version')
+            ->from('sync_state')
+            ->order_by('scope', 'ASC')
+            ->get();
+        $this->ci->db->db_debug = $prev_debug;
+
+        return $query;
     }
 
     /**

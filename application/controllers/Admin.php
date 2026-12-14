@@ -705,8 +705,33 @@ $data['akun_belum_penuh'] = $available_accounts_query
         $this->load->view('templates/footer');
     }
 
+    private function is_realtime_partial_request()
+    {
+        return $this->input->server('HTTP_X_REALTIME_PARTIAL') === '1';
+    }
+
+    private function render_page_with_chrome($view, array $data)
+    {
+        if ($this->is_realtime_partial_request()) {
+            $data['rt_partial'] = true;
+            $this->load->view($view, $data);
+            return;
+        }
+
+        $data = array_merge($data, $this->get_notification_data());
+
+        $this->load->view('templates/header');
+        $this->load->view('templates/topbar', $data);
+        $this->load->view('templates/sidebar');
+        $this->load->view($view, $data);
+        $this->load->view('templates/footer');
+    }
+
     public function kelola_akun()
     {
+        if ($this->is_realtime_partial_request() && function_exists('session_write_close')) {
+            @session_write_close();
+        }
         $keyword = trim((string) $this->input->get('search_akun'));
         $product = strtoupper(trim((string) $this->input->get('product')));
         $product = in_array($product, ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true)
@@ -771,15 +796,11 @@ $data['akun_belum_penuh'] = $available_accounts_query
         $data['tanggal_selesai'] = $tanggal_selesai;
         $data['selected_product'] = $product;
         $data['selected_zoom_duration'] = $zoom_duration;
-        $data['stat_akun'] = $this->db->get('akun')->result();
+        $data['stat_akun'] = ($product === '' && $keyword === '' && !$tanggal_mulai && !$tanggal_selesai)
+            ? $data['akun']
+            : $this->db->get('akun')->result();
 
-        $data = array_merge($data, $this->get_notification_data());
-
-        $this->load->view('templates/header');
-        $this->load->view('templates/topbar', $data);
-        $this->load->view('templates/sidebar');
-        $this->load->view('admin/kelola_akun', $data);
-        $this->load->view('templates/footer');
+        $this->render_page_with_chrome('admin/kelola_akun', $data);
     }
 
     public function akun_penjualan()
@@ -901,6 +922,10 @@ $data['akun_belum_penuh'] = $available_accounts_query
 
     public function deactived()
     {
+        if ($this->is_realtime_partial_request() && function_exists('session_write_close')) {
+            @session_write_close();
+        }
+
         $status_filter = "LOWER(REPLACE(REPLACE(status, ' ', '_'), '-', '_')) IN ('deactived', 'tidak_preimum', 'lainnya', 'ban', 'verif')";
 
         $data['akun'] = $this->db
@@ -914,17 +939,15 @@ $data['akun_belum_penuh'] = $available_accounts_query
         $data['selected_product'] = '';
         $data['stat_akun'] = $this->db->get('akun')->result();
 
-        $data = array_merge($data, $this->get_notification_data());
-
-        $this->load->view('templates/header');
-        $this->load->view('templates/topbar', $data);
-        $this->load->view('templates/sidebar');
-        $this->load->view('admin/kelola_akun', $data);
-        $this->load->view('templates/footer');
+        $this->render_page_with_chrome('admin/kelola_akun', $data);
     }
 
     public function ganti_password_exp()
     {
+        if ($this->is_realtime_partial_request() && function_exists('session_write_close')) {
+            @session_write_close();
+        }
+
         $today = date('Y-m-d');
         $expired_date = "CASE WHEN expired_password REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' THEN expired_password ELSE NULL END";
 
@@ -938,13 +961,7 @@ $data['akun_belum_penuh'] = $available_accounts_query
         $data['page_title'] = 'Ganti Password Exp';
         $data['table_title'] = 'Data Akun Harus Ganti Password';
 
-        $data = array_merge($data, $this->get_notification_data());
-
-        $this->load->view('templates/header');
-        $this->load->view('templates/topbar', $data);
-        $this->load->view('templates/sidebar');
-        $this->load->view('admin/kelola_akun', $data);
-        $this->load->view('templates/footer');
+        $this->render_page_with_chrome('admin/kelola_akun', $data);
     }
 
     public function tambah_akun()

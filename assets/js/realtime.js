@@ -293,7 +293,8 @@
 
     return fetch(window.location.href, {
       headers: {
-        'X-Requested-With': 'XMLHttpRequest'
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-Realtime-Partial': '1'
       },
       cache: 'no-store'
     })
@@ -390,10 +391,10 @@
 
   function startSafetyPolling() {
     if (state.safetyPollTimer || !cfg.versionUrl) return;
-    const interval = Math.max(2000, Number(cfg.wsSafetyPollMs || 2000));
+    const interval = Math.max(800, Number(cfg.wsSafetyPollMs || 1000));
     state.safetyPollTimer = setInterval(function() {
       if (!state.wsConnected || document.hidden) return;
-      if (Date.now() - state.lastVersionCheckAt < interval - 350) return;
+      if (Date.now() - state.lastVersionCheckAt < interval - 250) return;
       checkVersionAndSync(false, false);
     }, interval);
   }
@@ -407,7 +408,7 @@
 
   function startPolling() {
     if (state.pollTimer || !cfg.versionUrl) return;
-    const interval = Math.max(1200, Number(cfg.pollIntervalMs || 2000));
+    const interval = Math.max(800, Number(cfg.pollIntervalMs || 1000));
     state.pollTimer = setInterval(function() {
       if (!state.wsConnected && !document.hidden) {
         checkVersionAndSync(false, false);

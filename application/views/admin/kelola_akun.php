@@ -1,3 +1,4 @@
+<?php if (empty($rt_partial)): ?>
 <style>
   .btn-hapus {
     background: rgba(239, 68, 68, .10);
@@ -663,6 +664,7 @@
     cursor: not-allowed;
   }
 </style>
+<?php endif; ?>
 
 
 
@@ -1496,6 +1498,7 @@
 
 </main>
 
+<?php if (empty($rt_partial)): ?>
 <?php if ($is_password_exp_page): ?>
   <div class="modal fade" id="editModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -1551,10 +1554,12 @@
     </div>
   </div>
 </div>
+<?php endif; ?>
 
 <script type="application/json" id="bulkAkunData">
   <?= json_encode($akun, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
 </script>
+<?php if (empty($rt_partial)): ?>
 
 <script>
   const kelolaTableState = { page: 1 };
@@ -2029,7 +2034,8 @@
   function refreshKelolaAkunTable(resetPage = false, preserveSelection = false, preloadedDoc = null) {
     const fetchPromise = preloadedDoc ? Promise.resolve(null) : fetch(window.location.href, {
       headers: {
-        'X-Requested-With': 'XMLHttpRequest'
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-Realtime-Partial': '1'
       },
       cache: 'no-store'
     })
@@ -2054,13 +2060,16 @@
           akunBulkData = readBulkAkunData(document);
         }
 
-        document.querySelectorAll('.modal[id^="editModal"]').forEach(function(modal) {
-          modal.remove();
-        });
+        const latestModals = doc.querySelectorAll('.modal[id^="editModal"]');
+        if (latestModals.length > 0) {
+          document.querySelectorAll('.modal[id^="editModal"]').forEach(function(modal) {
+            modal.remove();
+          });
 
-        doc.querySelectorAll('.modal[id^="editModal"]').forEach(function(modal) {
-          document.body.appendChild(modal.cloneNode(true));
-        });
+          latestModals.forEach(function(modal) {
+            document.body.appendChild(modal.cloneNode(true));
+          });
+        }
 
         if (preserveSelection) {
           const validIds = new Set(akunBulkData.map(function(item) { return String(item.id_akun); }));
@@ -2187,3 +2196,4 @@
 
   setTimeout(updateBulkSelectionUi, 0);
 </script>
+<?php endif; ?>
