@@ -118,9 +118,11 @@
                 ? 'PasswordAkun123&#10;user@hotmail.com:passwordAkses123:token:uuid&#10;&#10;atau&#10;&#10;user1@example.com&#10;user2@example.com&#10;&#10;Syarat &amp; Ketentuan&#10;- Akses email mail.example.com'
                 : ($bulk_product === 'GEMINI'
                   ? '1. Email: user1@gmail.com&#10;- Password: password123 2fa : https://totp.example/#/secret'
-                  : (in_array($bulk_product, ['APPLE MUSIC', 'ZOOM'], true)
-                    ? 'username1|password1&#10;1. arthurlubo59@orderbyaa.online | Termination$30&#10;&#10;5. Email: vaziga@zovlyx.fun&#10;- Password: Masuk123'
-                    : 'username1|password1&#10;username2|password2')) ?>"
+                  : ($bulk_product === 'APPLE MUSIC'
+                    ? 'username1|password1&#10;1. arthurlubo59@orderbyaa.online | Termination$30&#10;&#10;3. Email: witarupa45@dusasla.com&#10;- Password: Masuk@123'
+                    : ($bulk_product === 'ZOOM'
+                      ? 'username1|password1&#10;5. Email: vaziga@zovlyx.fun&#10;- Password: Masuk123'
+                      : 'username1|password1&#10;username2|password2'))) ?>"
               required></textarea>
           </div>
 
@@ -176,9 +178,11 @@ document.addEventListener('DOMContentLoaded', function () {
       ? 'PasswordAkun123\nuser@hotmail.com:passwordAkses123:token:uuid\n\natau\n\nuser1@example.com\nuser2@example.com\n\nSyarat & Ketentuan\n- Akses email mail.example.com'
       : (isGemini
         ? '1. Email: user1@gmail.com\n- Password: password123 2fa : https://totp.example/#/secret'
-        : (isAppleOrZoom
-          ? 'username1|password1\n1. arthurlubo59@orderbyaa.online | Termination$30\n\n5. Email: vaziga@zovlyx.fun\n- Password: Masuk123'
-          : 'username1|password1\nusername2|password2'));
+        : (product === 'APPLE MUSIC'
+          ? 'username1|password1\n1. arthurlubo59@orderbyaa.online | Termination$30\n\n3. Email: witarupa45@dusasla.com\n- Password: Masuk@123'
+          : (isZoom
+            ? 'username1|password1\n5. Email: vaziga@zovlyx.fun\n- Password: Masuk123'
+            : 'username1|password1\nusername2|password2')));
     defaults.innerHTML = 'Default: <strong>Nama Akun ' + escapeBulkHtml(product) + '</strong>, <strong>Kategori Belum Terjual</strong>, <strong>Status Aktif</strong>, <strong>Max User 0</strong>.'
       + (usesEmailFormat ? ' Kolom 2FA disimpan untuk ' + (isGemini ? 'Gemini' : 'Adobe') + ' dan boleh kosong.' : '')
       + (isZoom ? ' Pilih variasi Zoom 14 Hari atau 1 Bulan.' : '');
