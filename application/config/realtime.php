@@ -16,7 +16,7 @@ $config['realtime'] = array(
     'socket_path' => '/realtime/socket.io',
     'emit_url' => $is_local_host ? '' : ($origin . '/realtime/emit'),
     'secret' => 'kevstore-realtime-change-me',
-    'emit_timeout_ms' => 900,
+    'emit_timeout_ms' => 3500,
     'poll_interval_ms' => 3000,
 );
 

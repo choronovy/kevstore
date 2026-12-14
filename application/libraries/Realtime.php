@@ -226,10 +226,12 @@ class Realtime
     {
         $ch = @curl_init($emit_url);
         if (!$ch) {
+            log_message('error', 'REALTIME_EMIT_FAILED: curl_init failed for ' . $emit_url);
             return;
         }
 
-        $timeout_ms = max(300, (int) ($this->config['emit_timeout_ms'] ?? 900));
+        $timeout_ms = max(500, (int) ($this->config['emit_timeout_ms'] ?? 3500));
+        $connect_timeout_ms = min(2000, $timeout_ms);
         $secret = (string) ($this->config['secret'] ?? '');
 
         curl_setopt_array($ch, array(
@@ -238,14 +240,34 @@ class Realtime
             CURLOPT_HTTPHEADER => array(
                 'Content-Type: application/json',
                 'X-Realtime-Secret: ' . $secret,
+                'Expect:',
             ),
+            CURLOPT_USERAGENT => 'Kevstore-Realtime-Emitter/1.0',
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT_MS => min(400, $timeout_ms),
+            CURLOPT_CONNECTTIMEOUT_MS => $connect_timeout_ms,
             CURLOPT_TIMEOUT_MS => $timeout_ms,
             CURLOPT_NOSIGNAL => 1,
         ));
 
-        @curl_exec($ch);
+        $response = @curl_exec($ch);
+        $curl_errno = curl_errno($ch);
+        $curl_error = curl_error($ch);
+        $http_code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         @curl_close($ch);
+
+        if ($response === false || $curl_errno !== 0 || $http_code >= 400) {
+            $snippet = is_string($response) ? substr(trim($response), 0, 200) : '';
+            log_message(
+                'error',
+                sprintf(
+                    'REALTIME_EMIT_FAILED: url=%s http=%d errno=%d error="%s" body="%s"',
+                    $emit_url,
+                    $http_code,
+                    $curl_errno,
+                    $curl_error,
+                    $snippet
+                )
+            );
+        }
     }
 }

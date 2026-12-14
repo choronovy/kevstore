@@ -8,12 +8,31 @@
     currentVersion: String(cfg.initialVersion || '0'),
     wsConnected: false,
     pollTimer: null,
+    safetyPollTimer: null,
     syncInFlight: false,
     pendingSync: false,
     pendingScopes: new Set(),
     socket: null,
-    lastLatencyMs: null
+    lastLatencyMs: null,
+    lastVersionCheckAt: 0
   };
+
+  const syncChannel = typeof window.BroadcastChannel === 'function'
+    ? new window.BroadcastChannel('kevstore_realtime')
+    : null;
+
+  function broadcastVersion(version, scopes) {
+    if (!syncChannel || !version) return;
+    try {
+      syncChannel.postMessage({
+        type: 'version',
+        version: String(version),
+        scopes: Array.isArray(scopes) ? scopes : []
+      });
+    } catch (_) {
+      // Abaikan jika channel tidak tersedia
+    }
+  }
 
   function updateStatusBadge(mode, label, title) {
     const badge = document.getElementById('realtimeStatusBadge');
@@ -58,7 +77,9 @@
     const activeEl = document.activeElement;
     if (activeEl && activeEl.closest && activeEl.closest('#main')) {
       if (
-        activeEl.matches('input, textarea, select, [contenteditable="true"]') &&
+        activeEl.matches(
+          'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]), textarea, select, [contenteditable="true"]'
+        ) &&
         !isFilterControl(activeEl)
       ) {
         return true;
@@ -259,6 +280,7 @@
 
   function checkVersionAndSync(forceRefresh) {
     if (!cfg.versionUrl || document.hidden) return Promise.resolve();
+    state.lastVersionCheckAt = Date.now();
 
     return fetch(cfg.versionUrl, {
       headers: {
@@ -275,12 +297,30 @@
         const latestVersion = String(data.version);
         if (forceRefresh || latestVersion !== state.currentVersion) {
           state.currentVersion = latestVersion;
+          broadcastVersion(latestVersion, []);
           return performPageSync([]);
         }
       })
       .catch(function() {
         // Diam saat jaringan sementara terputus; siklus berikutnya akan mencoba lagi
       });
+  }
+
+  function startSafetyPolling() {
+    if (state.safetyPollTimer || !cfg.versionUrl) return;
+    const interval = Math.max(4000, Number(cfg.wsSafetyPollMs || 4000));
+    state.safetyPollTimer = setInterval(function() {
+      if (!state.wsConnected || document.hidden) return;
+      if (Date.now() - state.lastVersionCheckAt < interval - 500) return;
+      checkVersionAndSync(false);
+    }, interval);
+  }
+
+  function stopSafetyPolling() {
+    if (state.safetyPollTimer) {
+      clearInterval(state.safetyPollTimer);
+      state.safetyPollTimer = null;
+    }
   }
 
   function startPolling() {
@@ -341,6 +381,7 @@
       const wasDisconnected = !state.wsConnected;
       state.wsConnected = true;
       stopPolling();
+      startSafetyPolling();
 
       const transport = socket.io && socket.io.engine && socket.io.engine.transport
         ? socket.io.engine.transport.name
@@ -368,25 +409,29 @@
     });
 
     socket.on('data:updated', function(payload) {
+      state.lastVersionCheckAt = Date.now();
       const nextVersion = payload && payload.version ? String(payload.version) : '';
       if (nextVersion && nextVersion === state.currentVersion) {
         return;
       }
+      const scopes = payload && Array.isArray(payload.scopes) ? payload.scopes : [];
       if (nextVersion) {
         state.currentVersion = nextVersion;
+        broadcastVersion(nextVersion, scopes);
       }
-      const scopes = payload && Array.isArray(payload.scopes) ? payload.scopes : [];
       performPageSync(scopes);
     });
 
     socket.on('disconnect', function() {
       state.wsConnected = false;
+      stopSafetyPolling();
       updateStatusBadge('rt-poll', 'Live • Sync', 'Koneksi Socket terputus, beralih ke sinkronisasi cadangan');
       startPolling();
     });
 
     socket.on('connect_error', function() {
       state.wsConnected = false;
+      stopSafetyPolling();
       updateStatusBadge('rt-poll', 'Live • Sync', 'Server Socket.IO belum aktif, menggunakan sinkronisasi cadangan');
       startPolling();
     });
@@ -435,6 +480,17 @@
       checkVersionAndSync(false);
     }
   });
+
+  if (syncChannel) {
+    syncChannel.onmessage = function(event) {
+      const msg = event && event.data ? event.data : null;
+      if (!msg || msg.type !== 'version' || !msg.version) return;
+      const nextVersion = String(msg.version);
+      if (nextVersion === state.currentVersion) return;
+      state.currentVersion = nextVersion;
+      performPageSync(Array.isArray(msg.scopes) ? msg.scopes : []);
+    };
+  }
 
   window.KevstoreRealtime = {
     syncNow: function(scopes) {
