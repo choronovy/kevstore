@@ -31,7 +31,7 @@ if (in_array($rt_host_only, array('localhost', '127.0.0.1', '::1'), true)) {
 	$rt_dir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? ''))), '/');
 	$config['base_url'] = $rt_scheme . '://' . $rt_http_host . ($rt_dir !== '' ? $rt_dir : '') . '/';
 } else {
-	$config['base_url'] = 'https://kevstore.web.id/';
+	$config['base_url'] = 'https://kevs.my.id/';
 }
 
 

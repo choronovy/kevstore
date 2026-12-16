@@ -5,11 +5,11 @@ $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 $host_without_port = preg_replace('/:\d+$/', '', $host);
 $is_local_host = in_array($host_without_port, array('', 'localhost', '127.0.0.1', '::1'), true);
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$origin = $host !== '' ? ($scheme . '://' . $host) : 'https://kevstore.web.id';
+$origin = $host !== '' ? ($scheme . '://' . $host) : 'https://kevs.my.id';
 
 $config['realtime'] = array(
     'enabled' => true,
-    // Di domain utama produksi (kevstore.web.id), langsung pakai path /realtime tanpa subdomain.
+    // Di domain utama produksi (kevs.my.id), langsung pakai path /realtime tanpa subdomain.
     // Di localhost (Laragon), kosongkan secara default agar memakai fallback Smart Polling
     // kecuali diaktifkan lewat application/config/realtime.local.php.
     'client_url' => $is_local_host ? '' : $origin,
@@ -17,8 +17,8 @@ $config['realtime'] = array(
     'emit_url' => $is_local_host ? '' : ($origin . '/realtime/emit'),
     'secret' => 'kevstore-realtime-change-me',
     'emit_timeout_ms' => 3500,
-    'poll_interval_ms' => 1000,
-    'ws_safety_poll_ms' => 1000,
+    'poll_interval_ms' => 2000,
+    'ws_safety_poll_ms' => 3000,
 );
 
 $local_file = APPPATH . 'config/realtime.local.php';
