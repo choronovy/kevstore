@@ -1,6 +1,11 @@
+Options -Indexes
+DirectoryIndex index.php index.html
+
 RewriteEngine On
 
-RewriteRule ^realtime-server(/|$) - [F,L]
+RewriteRule ^(\.git|application|system|sql|frontend|realtime-server)(/|$) - [F,L,NC]
+RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json)$ - [F,L,NC]
+RewriteRule \.(sql|md|log|env|sh|bak|zip)$ - [F,L,NC]
 
 RewriteCond %{REQUEST_URI} ^/realtime(?:/|$) [NC]
 RewriteRule ^ - [L]
