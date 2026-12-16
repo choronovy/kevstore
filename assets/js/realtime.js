@@ -256,6 +256,17 @@
     }
   }
 
+  function buildNoCacheUrl(rawUrl) {
+    try {
+      const parsed = new URL(String(rawUrl), window.location.href);
+      parsed.searchParams.set('_rt', String(Date.now()));
+      return parsed.toString();
+    } catch (_) {
+      const sep = String(rawUrl).indexOf('?') === -1 ? '?' : '&';
+      return String(rawUrl) + sep + '_rt=' + Date.now();
+    }
+  }
+
   function performPageSync(scopes) {
     if (state.syncInFlight) {
       state.pendingSync = true;
@@ -291,7 +302,7 @@
         });
     }
 
-    return fetch(window.location.href, {
+    return fetch(buildNoCacheUrl(window.location.href), {
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
         'X-Realtime-Partial': '1'
@@ -346,7 +357,7 @@
     state.versionCheckInFlight = true;
     state.lastVersionCheckAt = Date.now();
 
-    return fetch(cfg.versionUrl, {
+    return fetch(buildNoCacheUrl(cfg.versionUrl), {
       headers: {
         'X-Requested-With': 'XMLHttpRequest'
       },

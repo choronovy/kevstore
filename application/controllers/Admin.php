@@ -713,6 +713,9 @@ $data['akun_belum_penuh'] = $available_accounts_query
     private function render_page_with_chrome($view, array $data)
     {
         if ($this->is_realtime_partial_request()) {
+            $this->output
+                ->set_header('Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0')
+                ->set_header('Pragma: no-cache');
             $data['rt_partial'] = true;
             $this->load->view($view, $data);
             return;

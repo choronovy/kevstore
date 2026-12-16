@@ -1867,7 +1867,16 @@
   }
 
   function refreshKelolaAkunTable(resetPage = false, preserveSelection = false) {
-    return fetch(window.location.href, {
+    const refreshUrl = (function() {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('_rt', String(Date.now()));
+        return u.toString();
+      } catch (_) {
+        return window.location.href;
+      }
+    })();
+    return fetch(refreshUrl, {
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
         'X-Realtime-Partial': '1'
