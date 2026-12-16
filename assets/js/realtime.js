@@ -448,7 +448,7 @@
 
     const socket = window.io(cfg.clientUrl, {
       path: getSocketPath(),
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
       reconnection: true,
       reconnectionDelay: 1500,
       reconnectionDelayMax: 8000
