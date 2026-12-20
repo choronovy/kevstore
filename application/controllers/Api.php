@@ -178,7 +178,201 @@ class Api extends CI_Controller
             return $this->bulk_update_akun();
         }
 
+        if ($method === 'DELETE') {
+            return $this->bulk_delete_akun();
+        }
+
         return $this->json_error('Method tidak didukung', 405);
+    }
+
+    public function bulk_delete_akun()
+    {
+        $this->require_login();
+        $this->only_methods(['POST', 'DELETE']);
+
+        $payload = $this->payload();
+        $ids = $payload['ids'] ?? [];
+        $ids = is_array($ids) ? array_values(array_unique(array_filter(array_map('intval', $ids)))) : [];
+
+        if (empty($ids)) {
+            return $this->json_error('Pilih akun yang ingin dihapus', 422);
+        }
+
+        $accounts = $this->db->where_in('id_akun', $ids)->get('akun')->result();
+
+        if (empty($accounts)) {
+            return $this->json_error('Akun yang dipilih tidak ditemukan', 404);
+        }
+
+        $found_ids = [];
+        $this->db->trans_start();
+        foreach ($accounts as $account) {
+            $found_ids[] = (int) $account->id_akun;
+            $this->log_activity((int) $account->id_akun, 'bulk hapus akun', $account);
+        }
+        $this->db->where_in('id_akun', $found_ids)->delete('akun');
+        $deleted = $this->db->affected_rows();
+        $this->db->trans_complete();
+
+        if (!$this->db->trans_status() || $deleted <= 0) {
+            return $this->json_error('Akun terpilih gagal dihapus', 500);
+        }
+
+        $this->realtime->mark_dirty(['akun', 'activity_log']);
+
+        return $this->json_success($deleted . ' akun terpilih berhasil dihapus', [
+            'deleted' => $deleted,
+            'ids' => $found_ids,
+        ]);
+    }
+
+    public function jenis_akun($id = null)
+    {
+        $this->require_login();
+        if (!$this->db->table_exists('jenis_akun')) {
+            return $this->json_success('Tabel jenis_akun belum tersedia', ['data' => []]);
+        }
+
+        $method = $this->input->method(TRUE);
+
+        if ($method === 'GET' && $id === null) {
+            $rows = $this->db->order_by('nama_akun', 'ASC')->get('jenis_akun')->result();
+            return $this->json_success('Data jenis akun', ['data' => $rows]);
+        }
+
+        if ($method === 'POST' && $id === null) {
+            $payload = $this->payload();
+            $name = strtoupper(trim((string) ($payload['nama_akun'] ?? '')));
+            $slug_input = trim((string) ($payload['slug'] ?? ''));
+            $slug_source = $slug_input !== '' ? $slug_input : $name;
+            $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($slug_source)), '-');
+            $website = trim((string) ($payload['website_resmi'] ?? ''));
+            $status = ($payload['status'] ?? 'aktif') === 'nonaktif' ? 'nonaktif' : 'aktif';
+
+            if ($name === '' || $slug === '') {
+                return $this->json_error('Nama jenis akun wajib diisi', 422);
+            }
+
+            $exists = $this->db
+                ->where('UPPER(nama_akun) =', $name)
+                ->or_where('slug', $slug)
+                ->count_all_results('jenis_akun') > 0;
+
+            if ($exists) {
+                return $this->json_error('Jenis akun atau slug sudah tersedia', 409);
+            }
+
+            $this->db->insert('jenis_akun', [
+                'nama_akun' => $name,
+                'slug' => $slug,
+                'website_resmi' => $website !== '' ? $website : null,
+                'status' => $status,
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            $created = $this->db->get_where('jenis_akun', ['id_jenis_akun' => $this->db->insert_id()])->row();
+            $this->realtime->mark_dirty(['jenis_akun', 'akun']);
+
+            return $this->json_success('Jenis akun berhasil ditambahkan', ['data' => $created], 201);
+        }
+
+        if ($method === 'DELETE' && $id !== null) {
+            $row = $this->db->get_where('jenis_akun', ['id_jenis_akun' => (int) $id])->row();
+            if (!$row) {
+                return $this->json_error('Jenis akun tidak ditemukan', 404);
+            }
+
+            $this->db->where('id_jenis_akun', (int) $id)->delete('jenis_akun');
+            $this->realtime->mark_dirty(['jenis_akun', 'akun']);
+
+            return $this->json_success('Jenis akun berhasil dihapus', ['id_jenis_akun' => (int) $id]);
+        }
+
+        return $this->json_error('Method tidak didukung', 405);
+    }
+
+    public function bin()
+    {
+        $this->require_login();
+        $this->only_methods(['GET']);
+
+        $rows = $this->db->table_exists('akun_bin')
+            ? $this->db->order_by('binned_at', 'DESC')->get('akun_bin')->result()
+            : [];
+
+        return $this->json_success('Data Bin akun', ['data' => $rows]);
+    }
+
+    public function pulihkan_bin($bin_id)
+    {
+        $this->require_login();
+        $this->only_methods(['POST']);
+
+        if (!$this->db->table_exists('akun_bin')) {
+            return $this->json_error('Tabel Bin belum tersedia', 404);
+        }
+
+        $bin_account = $this->db->get_where('akun_bin', ['id' => (int) $bin_id])->row();
+        if (!$bin_account) {
+            return $this->json_error('Data Bin tidak ditemukan', 404);
+        }
+
+        $account_data = json_decode((string) $bin_account->account_data, true);
+        if (!is_array($account_data)) {
+            return $this->json_error('Snapshot akun tidak valid', 422);
+        }
+
+        $username = trim((string) ($account_data['username'] ?? ''));
+        if ($username !== '' && $this->username_exists($username)) {
+            return $this->json_error('Akun tidak dapat dipulihkan karena username sudah digunakan akun lain', 409);
+        }
+
+        $allowed_fields = $this->db->list_fields('akun');
+        $restore_data = array_intersect_key($account_data, array_flip($allowed_fields));
+        $original_id = (int) ($bin_account->original_id ?? 0);
+
+        if ($original_id <= 0 || $this->db->where('id_akun', $original_id)->count_all_results('akun') > 0) {
+            unset($restore_data['id_akun']);
+        } else {
+            $restore_data['id_akun'] = $original_id;
+        }
+
+        if (in_array('last_edited_at', $allowed_fields, true)) {
+            $restore_data['last_edited_at'] = date('Y-m-d H:i:s');
+        }
+        if (in_array('last_edited_by', $allowed_fields, true)) {
+            $restore_data['last_edited_by'] = $this->actor_name();
+        }
+
+        $this->ensure_activity_snapshot_columns();
+        $this->db->trans_start();
+        $restored = $this->db->insert('akun', $restore_data);
+        $restored_id = isset($restore_data['id_akun'])
+            ? (int) $restore_data['id_akun']
+            : (int) $this->db->insert_id();
+
+        if ($restored) {
+            $this->db->where('id', (int) $bin_id)->delete('akun_bin');
+            $this->db->insert('activity_log', [
+                'akun_id' => $restored_id,
+                'akun_nama_snapshot' => $restore_data['nama_akun'] ?? $bin_account->nama_akun,
+                'akun_username_snapshot' => $restore_data['username'] ?? $bin_account->username,
+                'akun_after_snapshot' => json_encode($this->account_activity_snapshot($restore_data)),
+                'action' => 'pulihkan akun dari Bin',
+                'changed_by' => $this->actor_name(),
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+        $this->db->trans_complete();
+
+        if (!$restored || !$this->db->trans_status()) {
+            return $this->json_error('Akun gagal dipulihkan dari Bin', 500);
+        }
+
+        $restored_row = $this->db->get_where('akun', ['id_akun' => $restored_id])->row();
+        $this->realtime->mark_dirty(['akun', 'akun_bin', 'activity_log']);
+
+        return $this->json_success('Akun berhasil dipulihkan dari Bin', ['data' => $restored_row]);
     }
 
     public function tambah_max_user($id)
@@ -224,6 +418,82 @@ class Api extends CI_Controller
         ]);
     }
 
+    public function health()
+    {
+        $this->only_methods(['GET']);
+        $ok = isset($this->db) && $this->db->query('SELECT 1') !== false;
+
+        if (!$ok) {
+            return $this->json_error('Database unavailable', 503);
+        }
+
+        return $this->json_success('OK', [
+            'server_time' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function sync_snapshot()
+    {
+        $this->require_login();
+        $this->only_methods(['GET']);
+        if (function_exists('session_write_close')) {
+            @session_write_close();
+        }
+
+        $this->ensure_activity_snapshot_columns();
+
+        $akun = $this->db->order_by('id_akun', 'DESC')->get('akun')->result();
+        $jenis_akun = $this->db->table_exists('jenis_akun')
+            ? $this->db->order_by('nama_akun', 'ASC')->get('jenis_akun')->result()
+            : [];
+        $akun_bin = $this->db->table_exists('akun_bin')
+            ? $this->db->order_by('binned_at', 'DESC')->get('akun_bin')->result()
+            : [];
+        $notes = $this->db->table_exists('notes')
+            ? $this->db->order_by('id', 'DESC')->get('notes')->result()
+            : [];
+
+        $activity_min_datetime = date('Y-m-d 00:00:00', strtotime('-6 days'));
+        $activity = $this->db->table_exists('activity_log')
+            ? $this->db
+                ->select('activity_log.*, COALESCE(akun.nama_akun, activity_log.akun_nama_snapshot) AS nama_akun, COALESCE(akun.username, activity_log.akun_username_snapshot) AS akun_username, COALESCE(users.nama_user, activity_log.changed_by) AS changed_by_name', false)
+                ->from('activity_log')
+                ->join('akun', 'akun.id_akun = activity_log.akun_id', 'left')
+                ->join('users', 'users.username = activity_log.changed_by OR users.nama_user = activity_log.changed_by', 'left')
+                ->where('activity_log.created_at >=', $activity_min_datetime)
+                ->order_by('activity_log.created_at', 'DESC')
+                ->get()
+                ->result()
+            : [];
+
+        $bulan = $this->input->get('bulan') ?: date('Y-m');
+        $pegawai = $this->db
+            ->select('id_user, username, nama_user, tipe_user, no_wa')
+            ->where('tipe_user', 'user')
+            ->order_by('nama_user', 'ASC')
+            ->get('users')
+            ->result();
+        $absensi = $this->db->table_exists('kepegawaian')
+            ? $this->db->where('DATE_FORMAT(tanggal, "%Y-%m") =', $bulan)->get('kepegawaian')->result()
+            : [];
+
+        return $this->json_success('Full sync snapshot', [
+            'synced_at' => date('Y-m-d H:i:s'),
+            'sync_version' => $this->realtime->get_version_payload(),
+            'akun' => $akun,
+            'jenis_akun' => $jenis_akun,
+            'akun_bin' => $akun_bin,
+            'notes' => $notes,
+            'activity' => $activity,
+            'kepegawaian' => [
+                'bulan' => $bulan,
+                'pegawai' => $pegawai,
+                'absensi' => $absensi,
+            ],
+            'notifications' => $this->notification_data(),
+        ]);
+    }
+
     public function sync_version()
     {
         $this->require_login();
@@ -261,6 +531,22 @@ class Api extends CI_Controller
             ->result();
 
         return $this->json_success('Data aktivitas', ['data' => $activity]);
+    }
+
+    public function delete_activity($id = null)
+    {
+        $this->require_login();
+        $id = (int) $id;
+        if ($id <= 0 || !$this->db->table_exists('activity_log')) {
+            return $this->json_error('Log aktivitas tidak ditemukan', 404);
+        }
+        $existing = $this->db->get_where('activity_log', ['id' => $id])->row();
+        if (!$existing) {
+            return $this->json_error('Log aktivitas tidak ditemukan', 404);
+        }
+        $this->db->where('id', $id)->delete('activity_log');
+        $this->realtime->mark_dirty(['activity_log']);
+        return $this->json_success('Log aktivitas berhasil dihapus', ['id' => $id]);
     }
 
     public function kepegawaian()
@@ -3762,6 +4048,7 @@ class Api extends CI_Controller
             'last_edited_by' => $this->actor_name(),
             'last_edited_at' => $now,
         ];
+        $data = array_merge($data, $this->optional_akun_fields($payload));
 
         $this->db->insert('akun', $data);
         $id = $this->db->insert_id();
@@ -3807,6 +4094,7 @@ class Api extends CI_Controller
             'last_edited_by' => $this->actor_name(),
             'last_edited_at' => date('Y-m-d H:i:s'),
         ];
+        $update = array_merge($update, $this->optional_akun_fields($payload, $akun));
 
         $this->db->where('id_akun', $id)->update('akun', $update);
         $this->log_activity($id, 'edit akun');
@@ -3834,8 +4122,10 @@ class Api extends CI_Controller
         foreach ($accounts as $index => $row) {
             $username = trim((string) ($row['username'] ?? ''));
             $password = trim((string) ($row['password'] ?? ''));
+            $allow_empty_password = !empty($row['allow_empty_password'])
+                || (strtoupper(trim((string) ($row['nama_akun'] ?? ''))) === 'ADOBE' && trim((string) ($row['note'] ?? '')) !== '');
 
-            if ($username === '' || $password === '') {
+            if ($username === '' || ($password === '' && !$allow_empty_password)) {
                 $skipped[] = ['index' => $index, 'reason' => 'Username atau password kosong'];
                 continue;
             }
@@ -3867,6 +4157,7 @@ class Api extends CI_Controller
                 'last_edited_by' => $this->actor_name(),
                 'last_edited_at' => $now,
             ];
+            $data = array_merge($data, $this->optional_akun_fields($row));
 
             $this->db->insert('akun', $data);
             $id = $this->db->insert_id();
@@ -3953,6 +4244,7 @@ class Api extends CI_Controller
                 'last_edited_by' => $this->actor_name(),
                 'last_edited_at' => date('Y-m-d H:i:s'),
             ];
+            $update = array_merge($update, $this->optional_akun_fields($row, $akun));
 
             $this->db->where('id_akun', $id)->update('akun', $update);
             $this->log_activity($id, 'bulk edit akun');
@@ -4191,6 +4483,26 @@ class Api extends CI_Controller
             'size' => (int) $file['size'],
             'data' => base64_encode($binary),
         ];
+    }
+
+    private function optional_akun_fields(array $payload, $existing = null)
+    {
+        $extra = [];
+        $fields = ['durasi_zoom', 'two_fa', 'password_akses'];
+
+        foreach ($fields as $field) {
+            if (!$this->db->field_exists($field, 'akun')) {
+                continue;
+            }
+            if (array_key_exists($field, $payload)) {
+                $val = trim((string) ($payload[$field] ?? ''));
+                $extra[$field] = $val !== '' ? $val : null;
+            } elseif ($existing !== null && isset($existing->$field)) {
+                $extra[$field] = $existing->$field;
+            }
+        }
+
+        return $extra;
     }
 
     private function normalize_date($value)

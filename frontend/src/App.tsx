@@ -1,42 +1,66 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Activity,
   ArrowRight,
+  Bell,
   Check,
   ChevronDown,
+  Database,
+  FileText,
+  HardDrive,
+  KeyRound,
   LayoutDashboard,
   LoaderIcon,
   LogOut,
   Menu,
   MessageSquare,
-  Palette,
   Plus,
+  RefreshCw,
   Search,
-  Trash2,
-  X,
-  ChevronRight,
   ShoppingBag,
+  Tag,
+  Trash2,
+  User,
+  Users,
+  X,
 } from "lucide-react";
+import kevstoreLogo from "@/assets/kevstore-logo.png";
 import { AnimatedAIChat } from "@/components/ui/animated-ai-chat";
 import GlowHorizonFM from "@/components/ui/glow-horizon";
+import { SyncBackupBar } from "@/components/admin/SyncBackupBar";
+import { StoreWorkspace, type AdminViewId } from "@/components/admin/StoreWorkspace";
+import { desktopInvoke, isDesktopApp, storeClient, type SyncStatus } from "@/lib/desktop-bridge";
 import { cn } from "@/lib/utils";
 
 export type ActiveView =
-  | "dashboard"
+  | AdminViewId
   | "chat"
   | "prompts"
   | "projects"
   | "history"
-  | "accounts"
   | "notifications"
-  | "activities"
-  | "employees"
   | "password"
   | "upgrade"
   | "personalization"
   | "profile"
   | "settings"
   | "help";
+
+const ADMIN_VIEWS: AdminViewId[] = [
+  "dashboard",
+  "accounts",
+  "penjualan",
+  "deactived",
+  "expired",
+  "keep",
+  "jenis_akun",
+  "bin",
+  "notifications",
+  "activities",
+  "employees",
+  "profile",
+];
 type AiModelChoice = "gemini" | "groq" | "openrouter";
 type ChatAttachment = File;
 const SELECTED_CHAT_KEY = "zap:selectedConversationId";
@@ -78,8 +102,14 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [activeView, setActiveView] = useState<ActiveView>(() => {
     const saved = window.localStorage.getItem(ACTIVE_VIEW_KEY) as ActiveView | null;
+    if (isDesktopApp()) {
+      return saved ?? "dashboard";
+    }
     return saved ?? "chat";
   });
+  const [productFilterFromNav, setProductFilterFromNav] = useState("");
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [notifCount, setNotifCount] = useState(0);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -91,14 +121,42 @@ function App() {
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [themeColor, setThemeColor] = useState<ThemeColorId>(initialThemeColor);
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
+  const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  const [refreshSignal, setRefreshSignal] = useState(0);
 
   const selectedTheme = THEME_COLORS.find((theme) => theme.id === themeColor) ?? THEME_COLORS[0];
+  const isAdminView = ADMIN_VIEWS.includes(activeView as AdminViewId);
+
+  useEffect(() => {
+    if (!isDesktopApp()) return;
+    void storeClient.getSyncStatus().then((status) => {
+      if (status) setSyncStatus(status);
+    });
+    const unsubscribe = storeClient.onSyncStatus((status) => {
+      setSyncStatus(status);
+      setRefreshSignal((s) => s + 1);
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    void storeClient
+      .dashboard()
+      .then((d) => setNotifCount(Number(d.notifications?.notif_count ?? 0)))
+      .catch(() => undefined);
+  }, [isLoggedIn, refreshSignal]);
 
   useEffect(() => {
     apiGet<MeResponse>("api/auth/me")
       .then((data) => {
         setIsLoggedIn(Boolean(data.authenticated));
         setUser(data.user);
+        if (data.authenticated && isDesktopApp()) {
+          void storeClient.checkHealth();
+        }
       })
       .catch(() => {
         setIsLoggedIn(false);
@@ -182,11 +240,14 @@ function App() {
       const data = await apiPost<LoginResponse>("api/auth/login", { username, password });
       setUser(data.user);
       setIsLoggedIn(true);
-      setActiveView("chat");
+      setActiveView(isDesktopApp() ? "dashboard" : "chat");
       setSelectedConversationId(null);
       setMessages([]);
       window.localStorage.setItem(SELECTED_CHAT_KEY, "draft");
-      window.localStorage.setItem(ACTIVE_VIEW_KEY, "chat");
+      window.localStorage.setItem(ACTIVE_VIEW_KEY, isDesktopApp() ? "dashboard" : "chat");
+      if (isDesktopApp()) {
+        setRefreshSignal((s) => s + 1);
+      }
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : "Login gagal.");
     } finally {
@@ -475,18 +536,29 @@ function App() {
   };
 
   return (
-    <main className={cn("lab-bg relative min-h-screen overflow-hidden bg-[#050507] text-white", selectedTheme.className)}>
-      <div className="fixed inset-0 z-0 overflow-hidden">
-        <GlowHorizonFM variant="top" />
-      </div>
-      <div className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(circle_at_center,transparent_0%,transparent_68%,rgba(0,0,0,0.18)_100%)]" />
+    <main
+      className={cn(
+        "relative min-h-screen overflow-x-hidden text-white",
+        isAdminView || !isLoggedIn
+          ? "bg-[#020817] bg-[radial-gradient(circle_at_top_left,#0b1d44_0%,#020817_40%)]"
+          : cn("lab-bg bg-[#050507]", selectedTheme.className),
+      )}
+    >
+      {!isAdminView && isLoggedIn && (
+        <>
+          <div className="fixed inset-0 z-0 overflow-hidden">
+            <GlowHorizonFM variant="top" />
+          </div>
+          <div className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(circle_at_center,transparent_0%,transparent_68%,rgba(0,0,0,0.18)_100%)]" />
+        </>
+      )}
 
       <AnimatePresence mode="wait">
         {isCheckingSession ? (
           <motion.section key="checking" className="relative z-10 grid min-h-screen place-items-center px-5">
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/35 px-5 py-4 text-sm text-white/60 backdrop-blur-2xl">
-              <LoaderIcon className="h-4 w-4 animate-spin" />
-              Checking session
+            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0f172a]/90 px-5 py-4 text-sm text-slate-300 shadow-xl">
+              <LoaderIcon className="h-4 w-4 animate-spin text-blue-400" />
+              Memeriksa sesi...
             </div>
           </motion.section>
         ) : !isLoggedIn ? (
@@ -501,31 +573,199 @@ function App() {
           />
         ) : (
           <motion.section
-            key="chat"
+            key="workspace"
             className="relative z-10 min-h-screen"
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
           >
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="fixed left-4 top-4 z-40 grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-black/45 text-white/75 backdrop-blur-xl transition hover:bg-white/10 hover:text-white md:hidden"
-              aria-label="Open sidebar"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
+            {/* Topbar matching web topbar.php */}
+            <header className="fixed left-0 right-0 top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-white/[0.06] bg-[#020817]/95 px-4 backdrop-blur-md">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.innerWidth < 768) {
+                      setSidebarOpen((o) => !o);
+                    } else {
+                      setSidebarCollapsed((c) => !c);
+                    }
+                  }}
+                  className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#081223] text-slate-200 transition hover:border-blue-400/40 hover:text-white"
+                  aria-label="Toggle sidebar"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProductFilterFromNav("");
+                    setActiveView("dashboard");
+                  }}
+                  className="flex items-center gap-2.5 text-left"
+                >
+                  <img src={kevstoreLogo} alt="Kevstore" className="h-8 w-8 rounded-lg object-contain" />
+                  <span className="text-lg font-bold tracking-tight text-white">Kevstore</span>
+                </button>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setProductFilterFromNav("");
+                    setActiveView("accounts");
+                  }}
+                  className="ml-4 hidden items-center rounded-xl border border-[#1e3a5f] bg-[#081223] px-3 sm:flex"
+                >
+                  <input
+                    value={globalSearch}
+                    onChange={(e) => {
+                      setGlobalSearch(e.target.value);
+                      if (activeView !== "accounts") {
+                        setProductFilterFromNav("");
+                        setActiveView("accounts");
+                      }
+                    }}
+                    placeholder="Cari akun..."
+                    className="h-9 w-52 bg-transparent text-xs text-white outline-none placeholder:text-slate-500 lg:w-72"
+                  />
+                  <Search className="h-4 w-4 text-slate-400" />
+                </form>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {syncStatus && (
+                  <button
+                    type="button"
+                    onClick={() => void storeClient.syncNow().catch(() => undefined)}
+                    title={syncStatus.lastSyncAt ? `Sync terakhir: ${new Date(syncStatus.lastSyncAt).toLocaleString("id-ID")}` : "Klik untuk sinkronkan"}
+                    className={cn(
+                      "hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition sm:inline-flex",
+                      syncStatus.mode === "offline" || !syncStatus.serverOnline
+                        ? "border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                        : "border-emerald-400/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25",
+                    )}
+                  >
+                    <span className="h-2 w-2 rounded-full bg-current" />
+                    {syncStatus.isSyncing ? (
+                      <span className="inline-flex items-center gap-1">
+                        <RefreshCw className="h-3 w-3 animate-spin" /> Syncing
+                      </span>
+                    ) : syncStatus.mode === "offline" || !syncStatus.serverOnline ? (
+                      "Offline"
+                    ) : (
+                      `Live · ${syncStatus.localAkunCount}`
+                    )}
+                  </button>
+                )}
+
+                {isDesktopApp() && (
+                  <button
+                    type="button"
+                    onClick={() => setBackupModalOpen(true)}
+                    title="Backup & Pengaturan Server"
+                    className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-[#081223] px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-blue-400/40 hover:text-white sm:inline-flex"
+                  >
+                    <HardDrive className="h-3.5 w-3.5 text-blue-400" />
+                    <span>Backup</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView("notifications")}
+                  className="relative grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-[#081223] text-slate-200 transition hover:border-blue-400/40 hover:text-white"
+                  title="Notifikasi Sistem"
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifCount > 0 && (
+                    <span className="absolute -right-1 -top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-[#0d6efd] px-1 text-[10px] font-bold text-white">
+                      {notifCount}
+                    </span>
+                  )}
+                </button>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((v) => !v)}
+                    className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#081223] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-blue-400/40"
+                  >
+                    <User className="h-3.5 w-3.5 text-blue-400" />
+                    <span className="hidden sm:inline">{user?.name || "Admin"}</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  </button>
+
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 top-11 z-50 w-52 overflow-hidden rounded-xl border border-white/10 bg-[#0b1f3a] p-1.5 text-xs shadow-2xl">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setActiveView("profile");
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/10"
+                      >
+                        <User className="h-3.5 w-3.5 text-blue-400" /> Profile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setActiveView("keep");
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/10"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-amber-300" /> Keep / Catatan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setActiveView("deactived");
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/10"
+                      >
+                        <Database className="h-3.5 w-3.5 text-red-400" /> Akun Bermasalah
+                      </button>
+                      {isDesktopApp() && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            setBackupModalOpen(true);
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-white/10"
+                        >
+                          <HardDrive className="h-3.5 w-3.5 text-emerald-400" /> Backup & Server
+                        </button>
+                      )}
+                      <div className="my-1 h-px bg-white/10" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          void handleLogout();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-red-300 hover:bg-red-500/15"
+                      >
+                        <LogOut className="h-3.5 w-3.5" /> Logout
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </header>
 
             <Sidebar
               open={sidebarOpen}
               activeView={activeView}
+              productFilterFromNav={productFilterFromNav}
               conversations={conversations}
               selectedConversationId={selectedConversationId}
               searchTerm={searchTerm}
               collapsed={sidebarCollapsed}
               onClose={() => setSidebarOpen(false)}
-              onToggleCollapsed={() => setSidebarCollapsed((current) => !current)}
               onLogout={handleLogout}
               onNewChat={handleNewChat}
               onSearchChange={setSearchTerm}
@@ -535,29 +775,66 @@ function App() {
                 setPersonalizationOpen(true);
                 setSidebarOpen(false);
               }}
-              onViewChange={(view) => {
+              onViewChange={(view, product = "") => {
+                setProductFilterFromNav(product);
                 setActiveView(view);
                 setSidebarOpen(false);
               }}
             />
 
-            <div className={cn("min-h-screen transition-[padding] duration-300", sidebarCollapsed ? "md:pl-0" : "md:pl-72")}>
-              <AnimatedAIChat
-                activeView={activeView}
-                conversation={selectedConversation}
-                messages={messages}
-                prompts={prompts}
-                projects={projects}
-                history={history}
-                isSending={isSending}
-                isLoadingMessages={isLoadingMessages}
-                sidebarCollapsed={sidebarCollapsed}
-                onSendMessage={handleSendMessage}
-                onUsePrompt={(prompt) => {
-                  setActiveView("chat");
-                  void handleSendMessage(`${prompt.command} `);
-                }}
-              />
+            <div className={cn("min-h-screen pt-16 transition-[padding] duration-300", sidebarCollapsed ? "md:pl-0" : "md:pl-64")}>
+              {isAdminView ? (
+                <div className="mx-auto max-w-[1440px] px-4 pb-10 pt-5 md:px-6">
+                  <SyncBackupBar
+                    syncStatus={syncStatus}
+                    modalOpen={backupModalOpen}
+                    onOpenModal={() => setBackupModalOpen(true)}
+                    onCloseModal={() => setBackupModalOpen(false)}
+                    onSyncCompleted={() => setRefreshSignal((s) => s + 1)}
+                  />
+                  <StoreWorkspace
+                    view={activeView as AdminViewId}
+                    refreshSignal={refreshSignal}
+                    productFilterFromNav={productFilterFromNav}
+                    globalSearch={globalSearch}
+                    currentUser={user}
+                    onNavigate={(target, product = "") => {
+                      setProductFilterFromNav(product);
+                      setActiveView(target);
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="relative">
+                  {isDesktopApp() && syncStatus && (
+                    <div className="mx-auto max-w-5xl px-4 pt-5 md:px-8">
+                      <SyncBackupBar
+                        syncStatus={syncStatus}
+                        modalOpen={backupModalOpen}
+                        onOpenModal={() => setBackupModalOpen(true)}
+                        onCloseModal={() => setBackupModalOpen(false)}
+                        onSyncCompleted={() => setRefreshSignal((s) => s + 1)}
+                      />
+                    </div>
+                  )}
+                  <AnimatedAIChat
+                    activeView={activeView}
+                    conversation={selectedConversation}
+                    messages={messages}
+                    prompts={prompts}
+                    projects={projects}
+                    history={history}
+                    isSending={isSending}
+                    isLoadingMessages={isLoadingMessages}
+                    sidebarCollapsed={sidebarCollapsed}
+                    onSendMessage={handleSendMessage}
+                    onUsePrompt={(prompt) => {
+                      setActiveView("chat");
+                      void handleSendMessage(`${prompt.command} `);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </motion.section>
         )}
@@ -597,65 +874,56 @@ function LoginScreen({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, y: -16, scale: 0.985 }}
-      transition={{ duration: 0.45 }}
+      transition={{ duration: 0.35 }}
     >
-      <div className="w-full max-w-md pt-10 sm:pt-16">
-        <motion.div className="mb-8 text-center" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="text-4xl font-semibold leading-tight tracking-normal text-white sm:text-5xl">
-            Welcome to the
-            <span className="mt-2 block bg-gradient-to-r from-[#6f4aff] via-[#5b35f2] to-[#4922E5] bg-clip-text text-transparent">
-              AI-Powered World
-            </span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-white/45">
-            Login terlebih dahulu untuk melanjutkan.
+      <div className="w-full max-w-md">
+        <motion.div className="mb-6 text-center" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <img src={kevstoreLogo} alt="Kevstore" className="mx-auto mb-3 h-14 w-14 rounded-2xl object-contain" />
+          <h1 className="text-3xl font-bold tracking-tight text-white">Kevstore Desktop</h1>
+          <p className="mt-2 text-xs text-slate-400">
+            Login untuk menyinkronkan data web & mengaktifkan backup offline di PC ini.
           </p>
         </motion.div>
 
         <motion.form
           onSubmit={onSubmit}
-          className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/35 p-5 shadow-2xl shadow-black/40 backdrop-blur-2xl"
-          initial={{ opacity: 0, y: 24, scale: 0.98 }}
+          className="relative overflow-hidden rounded-[22px] border border-white/10 bg-gradient-to-b from-[#0f172a] to-[#0a1223] p-6 shadow-2xl shadow-black/50"
+          initial={{ opacity: 0, y: 18, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
         >
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-violet-600/10" />
-          <div className="relative mx-auto mb-6 grid h-24 w-full place-items-center rounded-2xl bg-black/35 shadow-2xl shadow-violet-600/20">
-            <div className="text-center">
-              <div className="text-2xl font-semibold text-white">Violence AI</div>
-              <div className="mt-1 text-xs uppercase tracking-[0.28em] text-white/35">Kevstore Assistant</div>
-            </div>
-          </div>
-          <div className="relative space-y-4">
+          <div className="space-y-4">
             <label className="block">
-              <span className="mb-2 block text-sm text-white/65">Username</span>
+              <span className="mb-1.5 block text-xs font-medium text-slate-300">Username</span>
               <input
                 value={username}
                 onChange={(event) => onUsernameChange(event.target.value)}
                 type="text"
                 required
-                placeholder="admin"
+                placeholder="Masukkan username"
                 autoComplete="username"
-                className="h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-sm text-white outline-none transition focus:border-violet-400/70 focus:ring-4 focus:ring-violet-500/10"
+                className="h-11 w-full rounded-xl border border-[#1e3a5f] bg-[#081223] px-4 text-sm text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
               />
             </label>
             <label className="block">
-              <span className="mb-2 block text-sm text-white/65">Password</span>
+              <span className="mb-1.5 block text-xs font-medium text-slate-300">Password</span>
               <input
                 value={password}
                 onChange={(event) => onPasswordChange(event.target.value)}
                 type="password"
                 required
-                minLength={6}
-                placeholder="admin123"
+                placeholder="Masukkan password"
                 autoComplete="current-password"
-                className="h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-sm text-white outline-none transition focus:border-violet-400/70 focus:ring-4 focus:ring-violet-500/10"
+                className="h-11 w-full rounded-xl border border-[#1e3a5f] bg-[#081223] px-4 text-sm text-white outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
               />
             </label>
-            {loginError && <div className="rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2 text-sm text-red-100">{loginError}</div>}
-            <button type="submit" disabled={isLoggingIn} className="theme-hover-fill flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white font-semibold text-[#09090b] shadow-lg shadow-white/10 transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:cursor-wait disabled:opacity-80">
-              {isLoggingIn ? <><LoaderIcon className="h-4 w-4 animate-spin" /><span>Memuat ruang chat</span></> : <><span>Masuk ke Violence AI</span><ArrowRight className="h-4 w-4" /></>}
+            {loginError && <div className="rounded-xl border border-red-400/25 bg-red-500/15 px-3 py-2 text-xs text-red-100">{loginError}</div>}
+            <button
+              type="submit"
+              disabled={isLoggingIn}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#4f46e5] font-semibold text-white shadow-lg shadow-blue-600/30 transition hover:brightness-110 disabled:cursor-wait disabled:opacity-80"
+            >
+              {isLoggingIn ? <><LoaderIcon className="h-4 w-4 animate-spin" /><span>Masuk & Menyinkronkan...</span></> : <><span>Masuk ke Kevstore</span><ArrowRight className="h-4 w-4" /></>}
             </button>
-            <p className="text-center text-xs text-white/35">Login database: kocak / 12kali34kali</p>
           </div>
         </motion.form>
       </div>
@@ -666,30 +934,30 @@ function LoginScreen({
 interface SidebarProps {
   open: boolean;
   activeView: ActiveView;
+  productFilterFromNav: string;
   conversations: Conversation[];
   selectedConversationId: number | null;
   searchTerm: string;
   collapsed: boolean;
   onClose: () => void;
-  onToggleCollapsed: () => void;
   onLogout: () => void;
   onNewChat: () => void;
   onSearchChange: (value: string) => void;
   onSelectConversation: (id: number) => void;
   onDeleteConversation: (id: number) => void;
   onOpenPersonalization: () => void;
-  onViewChange: (view: ActiveView) => void;
+  onViewChange: (view: ActiveView, product?: string) => void;
 }
 
 function Sidebar({
   open,
   activeView,
+  productFilterFromNav,
   conversations,
   selectedConversationId,
   searchTerm,
   collapsed,
   onClose,
-  onToggleCollapsed,
   onLogout,
   onNewChat,
   onSearchChange,
@@ -698,14 +966,19 @@ function Sidebar({
   onOpenPersonalization,
   onViewChange,
 }: SidebarProps) {
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [recentOpen, setRecentOpen] = useState(true);
-  const dashboardViews: ActiveView[] = ["dashboard"];
-  const closeAccountMenu = () => setAccountOpen(false);
-  const navigateSidebar = (view: ActiveView) => {
-    closeAccountMenu();
-    onViewChange(view);
+  const [kelolaOpen, setKelolaOpen] = useState(false);
+  const navigateSidebar = (view: ActiveView, product = "") => {
+    onViewChange(view, product);
   };
+
+  useEffect(() => {
+    if (activeView === "accounts" || activeView === "deactived") {
+      setKelolaOpen(true);
+    }
+  }, [activeView]);
+
+  const isKelolaGroupActive = activeView === "accounts" || activeView === "deactived";
+  const isChatMode = activeView === "chat" || activeView === "prompts" || activeView === "projects" || activeView === "history";
 
   return (
     <>
@@ -715,138 +988,125 @@ function Sidebar({
         )}
       </AnimatePresence>
 
-      <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-white/10 bg-black/45 p-5 text-white shadow-2xl shadow-black/40 backdrop-blur-2xl transition-transform duration-300", open ? "translate-x-0" : "-translate-x-full", collapsed ? "md:-translate-x-full" : "md:translate-x-0")}>
-        <div className="mb-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div><div className="text-lg font-semibold">Violence AI</div><div className="text-sm text-white/40">Dashboard pengelolaan</div></div>
-          </div>
-          <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/45 transition hover:bg-white/10 hover:text-white md:hidden" aria-label="Close sidebar"><X className="h-4 w-4" /></button>
+      <aside className={cn("fixed bottom-0 left-0 top-16 z-40 flex w-64 flex-col border-r border-white/[0.06] bg-gradient-to-b from-[#030b1a] to-[#071225] p-3.5 text-white shadow-2xl shadow-black/40 transition-transform duration-300", open ? "translate-x-0" : "-translate-x-full", collapsed ? "md:-translate-x-full" : "md:translate-x-0")}>
+        <div className="mb-3 flex items-center justify-between md:hidden">
+          <div className="text-sm font-bold text-white">Menu Kevstore</div>
+          <button type="button" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white" aria-label="Close sidebar"><X className="h-4 w-4" /></button>
         </div>
 
-        <button type="button" onClick={() => { closeAccountMenu(); onNewChat(); }} className="theme-slide-button new-chat-button mb-4 flex h-11 items-center justify-center gap-2 rounded-lg bg-white font-semibold text-[#09090b] shadow-lg shadow-white/10 transition hover:-translate-y-0.5">
-          <Plus className="h-4 w-4" /> New Chat
-        </button>
+        <nav className="no-scrollbar flex-1 space-y-1.5 overflow-y-auto pr-1">
+          <SidebarItem active={activeView === "dashboard"} onClick={() => navigateSidebar("dashboard")} icon={<LayoutDashboard className="h-4 w-4" />} label="Dashboard" />
+          <SidebarItem active={activeView === "penjualan"} onClick={() => navigateSidebar("penjualan")} icon={<ShoppingBag className="h-4 w-4" />} label="Akun Penjualan" />
+          <SidebarItem active={activeView === "bin"} onClick={() => navigateSidebar("bin")} icon={<Trash2 className="h-4 w-4" />} label="Bin" />
+          <SidebarItem active={isChatMode} onClick={() => navigateSidebar("chat")} icon={<MessageSquare className="h-4 w-4" />} label="Chat AI" />
 
-        <label className="mb-5 flex h-10 items-center gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-sm text-white/45 transition focus-within:border-white/20">
-          <Search className="h-4 w-4" />
-          <input value={searchTerm} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search chats" className="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/35" />
-        </label>
+          {/* Kelola Akun collapsible matching sidebar.php */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setKelolaOpen((v) => !v)}
+              className={cn(
+                "flex h-10 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition",
+                isKelolaGroupActive
+                  ? "bg-[#0d6efd] text-white"
+                  : "text-[#b6c8f3] hover:translate-x-0.5 hover:bg-blue-500/[0.12] hover:text-white",
+              )}
+            >
+              <Database className={cn("h-4 w-4", isKelolaGroupActive ? "text-white" : "text-[#8fb3ff]")} />
+              <span className="flex-1 text-left">Kelola Akun</span>
+              <ChevronDown className={cn("h-4 w-4 transition-transform", kelolaOpen && "rotate-180")} />
+            </button>
 
-        <nav className="space-y-3">
-          <button
-            type="button"
-            onClick={() => {
-              closeAccountMenu();
-              window.location.href = "https://kevs.my.id/admin";
-            }}
-            className={cn(
-              "flex h-11 w-full items-center gap-3 rounded-md px-4 text-sm font-semibold transition",
-              dashboardViews.includes(activeView) ? "bg-white/[0.08] text-white shadow-inner shadow-white/5" : "text-white/55 hover:bg-white/[0.06] hover:text-white",
+            {kelolaOpen && (
+              <div className="mt-1 space-y-1 pl-4">
+                {[
+                  { label: "Kelola Semua Akun", prod: "" },
+                  { label: "Apple Music", prod: "APPLE MUSIC" },
+                  { label: "Gemini", prod: "GEMINI" },
+                  { label: "Zoom", prod: "ZOOM" },
+                  { label: "Adobe", prod: "ADOBE" },
+                ].map((sub) => {
+                  const isSubActive = activeView === "accounts" && productFilterFromNav === sub.prod;
+                  return (
+                    <button
+                      key={sub.label}
+                      type="button"
+                      onClick={() => navigateSidebar("accounts", sub.prod)}
+                      className={cn(
+                        "flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-xs transition",
+                        isSubActive ? "font-semibold text-white" : "text-[#94a3b8] hover:text-white",
+                      )}
+                    >
+                      <span className={cn("h-1.5 w-1.5 rounded-full border", isSubActive ? "border-blue-400 bg-blue-400" : "border-slate-500")} />
+                      {sub.label}
+                    </button>
+                  );
+                })}
+              </div>
             )}
-          >
-            <LayoutDashboard className="h-4 w-4" />
-            <span className="flex-1 text-left">Dashboard</span>
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          </div>
 
-          <SidebarItem active={activeView === "chat"} onClick={() => navigateSidebar("chat")} icon={<MessageSquare className="h-4 w-4" />} label="Chat AI" />
-        </nav>
+          <SidebarItem active={activeView === "jenis_akun"} onClick={() => navigateSidebar("jenis_akun")} icon={<Tag className="h-4 w-4" />} label="Tambahkan Jenis Akun" />
+          <SidebarItem active={activeView === "profile"} onClick={() => navigateSidebar("profile")} icon={<User className="h-4 w-4" />} label="Profile" />
+          <SidebarItem active={activeView === "notifications"} onClick={() => navigateSidebar("notifications")} icon={<Bell className="h-4 w-4" />} label="Notifikasi" />
+          <SidebarItem active={activeView === "activities"} onClick={() => navigateSidebar("activities")} icon={<Activity className="h-4 w-4" />} label="Aktivitas" />
+          <SidebarItem active={activeView === "employees"} onClick={() => navigateSidebar("employees")} icon={<Users className="h-4 w-4" />} label="Kepegawaian" />
+          <SidebarItem active={activeView === "expired"} onClick={() => navigateSidebar("expired")} icon={<KeyRound className="h-4 w-4" />} label="Ganti Password Exp" />
+          <SidebarItem active={false} onClick={() => void onLogout()} icon={<LogOut className="h-4 w-4" />} label="Logout" />
 
-        <div className="mt-5 min-h-0 flex-1 overflow-hidden">
-          <button type="button" onClick={() => setRecentOpen((current) => !current)} className="mb-2 flex w-full items-center justify-between rounded-lg px-2 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/35 transition hover:bg-white/[0.05]">
-            <span>Recent</span>
-            <ChevronDown className={cn("h-4 w-4 transition-transform", recentOpen ? "rotate-180" : "rotate-0")} />
-          </button>
-          <AnimatePresence initial={false}>
-            {recentOpen && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="no-scrollbar max-h-64 space-y-1 overflow-y-auto pr-1">
-            {conversations.length === 0 && <div className="px-3 py-2 text-sm text-white/35">Belum ada chat.</div>}
-            {conversations.map((chat) => (
-              <div key={chat.id} className={cn("group flex items-center gap-1 rounded-lg transition", Number(chat.id) === selectedConversationId ? "bg-white/[0.10]" : "hover:bg-white/[0.06]")}>
+          {isChatMode && (
+            <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Riwayat Chat AI</span>
                 <button
                   type="button"
-                  onClick={() => {
-                    closeAccountMenu();
-                    onSelectConversation(Number(chat.id));
-                  }}
-                  className={cn(
-                    "min-w-0 flex-1 truncate px-3 py-2 text-left text-sm transition",
-                    Number(chat.id) === selectedConversationId ? "text-white" : "text-white/45 hover:text-white",
-                  )}
+                  onClick={onOpenPersonalization}
+                  className="text-[11px] text-blue-300 hover:underline"
                 >
-                  {chat.title}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeAccountMenu();
-                    void onDeleteConversation(Number(chat.id));
-                  }}
-                  className="mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-white/0 transition hover:bg-red-500/15 hover:text-red-100 group-hover:text-white/45"
-                  aria-label={`Hapus ${chat.title}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  Tema
                 </button>
               </div>
-            ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        <div className="relative mt-4 border-t border-white/10 pt-4">
-          <AnimatePresence>
-            {accountOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 12, scale: 0.98 }}
-                className="absolute bottom-[4.7rem] left-0 right-0 overflow-hidden rounded-2xl border border-white/10 bg-black/90 p-3 shadow-2xl shadow-black/70 backdrop-blur-2xl"
+              <button
+                type="button"
+                onClick={onNewChat}
+                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 text-xs font-semibold text-white hover:bg-blue-500"
               >
-                <div className="flex w-full items-center gap-3 rounded-xl p-2 text-left">
-                  <AvatarMark />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold">ZAP PRO</div>
-                    <div className="text-xs text-white/65">PRO</div>
+                <Plus className="h-3.5 w-3.5" /> New Chat AI
+              </button>
+              <label className="flex h-8 items-center gap-2 rounded-lg border border-white/10 bg-[#081223] px-2.5 text-xs text-slate-300">
+                <Search className="h-3.5 w-3.5 text-slate-400" />
+                <input value={searchTerm} onChange={(e) => onSearchChange(e.target.value)} placeholder="Cari chat..." className="min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-slate-500" />
+              </label>
+              <div className="max-h-44 space-y-1 overflow-y-auto">
+                {conversations.length === 0 && <div className="px-2 py-1.5 text-xs text-slate-500">Belum ada chat.</div>}
+                {conversations.map((chat) => (
+                  <div key={chat.id} className={cn("group flex items-center gap-1 rounded-lg transition", Number(chat.id) === selectedConversationId ? "bg-blue-500/20" : "hover:bg-white/[0.05]")}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectConversation(Number(chat.id))}
+                      className={cn(
+                        "min-w-0 flex-1 truncate px-2.5 py-1.5 text-left text-xs transition",
+                        Number(chat.id) === selectedConversationId ? "text-white" : "text-slate-300 hover:text-white",
+                      )}
+                    >
+                      {chat.title}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void onDeleteConversation(Number(chat.id))}
+                      className="mr-1 grid h-6 w-6 shrink-0 place-items-center rounded text-slate-500 opacity-0 transition hover:bg-red-500/20 hover:text-red-200 group-hover:opacity-100"
+                      aria-label={`Hapus ${chat.title}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
                   </div>
-                </div>
-                <div className="my-2 h-px bg-white/10" />
-                <AccountMenuItem icon={<Palette className="h-4 w-4" />} label="Personalization" onClick={() => { closeAccountMenu(); onOpenPersonalization(); }} />
-                <AccountMenuItem icon={<LogOut className="h-4 w-4" />} label="Log out" onClick={() => { closeAccountMenu(); onLogout(); }} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <button type="button" onClick={() => setAccountOpen((open) => !open)} className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-black/35 p-3 text-left transition hover:bg-white/[0.06]">
-            <AvatarMark />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">ZAP PRO</div>
-              <div className="text-xs text-white/55">PRO</div>
+                ))}
+              </div>
             </div>
-            <ShoppingBag className="h-4 w-4 text-white/65" />
-          </button>
-        </div>
+          )}
+        </nav>
       </aside>
-
-      <div className={cn("fixed top-4 z-40 hidden transition-[left] duration-300 md:block", collapsed ? "left-4" : "left-72")}>
-        <button type="button" onClick={onToggleCollapsed} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-black/25 text-white backdrop-blur-xl transition hover:bg-white/10" aria-label="Toggle sidebar">
-          <Menu className="h-5 w-5" />
-        </button>
-      </div>
     </>
-  );
-}
-
-function AvatarMark() {
-  return <div className="grid h-9 w-9 place-items-center rounded-full bg-orange-500 text-xs font-semibold text-white">GP</div>;
-}
-
-function AccountMenuItem({ icon, label, onClick, trailing }: { icon: React.ReactNode; label: string; onClick: () => void; trailing?: boolean }) {
-  return (
-    <button type="button" onClick={onClick} className="flex h-9 w-full items-center gap-3 rounded-lg px-2 text-sm text-white/80 transition hover:bg-white/[0.06] hover:text-white">
-      {icon}
-      <span className="flex-1 text-left">{label}</span>
-      {trailing && <ChevronRight className="h-4 w-4 text-white/60" />}
-    </button>
   );
 }
 
@@ -949,8 +1209,17 @@ interface SidebarItemProps {
 
 function SidebarItem({ icon, label, active, onClick }: SidebarItemProps) {
   return (
-    <button type="button" onClick={onClick} className={cn("flex h-11 w-full items-center gap-3 rounded-md px-4 text-sm font-semibold transition", active ? "bg-white/[0.08] text-white shadow-inner shadow-white/5" : "text-white/55 hover:bg-white/[0.06] hover:text-white")}>
-      {icon}
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex h-10 w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition",
+        active
+          ? "bg-[#0d6efd] text-white shadow-[0_0_16px_rgba(13,110,253,0.35)]"
+          : "text-[#b6c8f3] hover:translate-x-0.5 hover:bg-blue-500/[0.12] hover:text-white",
+      )}
+    >
+      <span className={cn(active ? "text-white" : "text-[#8fb3ff]")}>{icon}</span>
       {label}
     </button>
   );
@@ -1313,6 +1582,13 @@ function availableAccountCopyText(capacity: number, accounts: StoreAccountSummar
 }
 
 async function apiGet<T>(path: string): Promise<T> {
+  const apiPath = normalizeApiPath(path);
+  if (isDesktopApp()) {
+    if (apiPath === "api/me") {
+      return adaptApiResponse<T>(await desktopInvoke("auth:me"));
+    }
+    return adaptApiResponse<T>(await desktopInvoke("api:get", apiPath));
+  }
   const response = await fetch(apiUrl(path), { credentials: "include", headers: { Accept: "application/json" } });
   return handleJson<T>(response);
 }
@@ -1322,6 +1598,15 @@ async function apiPost<T = { message?: string }>(path: string, body: unknown): P
   const payload = apiPath === "api/login" && body && typeof body === "object"
     ? { username: (body as { username?: string }).username, password: (body as { password?: string }).password }
     : body;
+  if (isDesktopApp()) {
+    if (apiPath === "api/login") {
+      return adaptApiResponse<T>(await desktopInvoke("auth:login", payload));
+    }
+    if (apiPath === "api/logout") {
+      return adaptApiResponse<T>(await desktopInvoke("auth:logout"));
+    }
+    return adaptApiResponse<T>(await desktopInvoke("api:post", apiPath, payload));
+  }
   const response = await fetch(apiUrl(path), {
     method: "POST",
     credentials: "include",
@@ -1332,6 +1617,24 @@ async function apiPost<T = { message?: string }>(path: string, body: unknown): P
 }
 
 async function apiPostForm<T = { message?: string }>(path: string, body: Record<string, unknown>): Promise<T> {
+  const apiPath = normalizeApiPath(path);
+  if (isDesktopApp()) {
+    const fields: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(body)) {
+      if (value === undefined || value === null) continue;
+      if (value instanceof File) {
+        fields[key] = {
+          name: value.name,
+          type: value.type,
+          buffer: await value.arrayBuffer(),
+        };
+      } else {
+        fields[key] = String(value);
+      }
+    }
+    return adaptApiResponse<T>(await desktopInvoke("api:postForm", apiPath, fields));
+  }
+
   const formData = new FormData();
   Object.entries(body).forEach(([key, value]) => {
     if (value === undefined || value === null) return;

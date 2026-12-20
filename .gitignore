@@ -37,3 +37,10 @@ groq_key.php
 *.sublime-project
 /tests/tests/
 /tests/results/
+
+# Desktop build artifacts
+desktop/node_modules/
+desktop/dist-renderer/
+desktop/dist-installer/
+desktop/dist-installer-latest/
+desktop/dist-installer*/
