@@ -145,7 +145,7 @@ test("Offline-first CRUD, local backup, and auto-sync replay when server recover
   try {
     const db = await new LocalDatabase(dataDir).init();
     const mock = makeMockServer({ initialOnline: true });
-    const api = new ApiClient({ db, defaultServerUrl: "https://kevstore.web.id", fetchImpl: mock.fetchImpl });
+    const api = new ApiClient({ db, defaultServerUrl: "https://kevs.my.id", fetchImpl: mock.fetchImpl });
     const engine = new SyncEngine({ db, api, backupDir });
 
     // 1. Login online & pull initial snapshot
@@ -273,7 +273,7 @@ test("HTML 404 on api/health and api/sync/snapshot falls back to paginated sync 
       };
     };
 
-    const api = new ApiClient({ db, defaultServerUrl: "https://kevstore.web.id", fetchImpl: html404Fetch });
+    const api = new ApiClient({ db, defaultServerUrl: "https://kevs.my.id", fetchImpl: html404Fetch });
     const engine = new SyncEngine({ db, api, backupDir });
 
     const res = await engine.checkHealthAndAutoSync();
@@ -421,7 +421,7 @@ test("Background auto-pull updates local SQLite from web changes and re-auths vi
       return mock.fetchImpl(url, opts);
     };
 
-    const api = new ApiClient({ db, defaultServerUrl: "https://kevstore.web.id", fetchImpl: guardedFetch });
+    const api = new ApiClient({ db, defaultServerUrl: "https://kevs.my.id", fetchImpl: guardedFetch });
     const engine = new SyncEngine({
       db,
       api,

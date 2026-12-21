@@ -409,7 +409,7 @@ if (!gotLock) {
     const dataDir = path.join(app.getPath("userData"), "kevstore-data");
     const backupDir = getBackupDir();
     db = await new LocalDatabase(dataDir).init();
-    api = new ApiClient({ db, defaultServerUrl: "https://kevstore.web.id" });
+    api = new ApiClient({ db, defaultServerUrl: "https://kevs.my.id" });
     syncEngine = new SyncEngine({
       db,
       api,

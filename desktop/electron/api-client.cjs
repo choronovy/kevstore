@@ -34,7 +34,7 @@ function parseSetCookies(headers) {
 }
 
 class ApiClient {
-  constructor({ db, defaultServerUrl = "https://kevstore.web.id", fetchImpl = null }) {
+  constructor({ db, defaultServerUrl = "https://kevs.my.id", fetchImpl = null }) {
     this.db = db;
     this.defaultServerUrl = defaultServerUrl;
     this.fetchImpl = fetchImpl || globalThis.fetch.bind(globalThis);

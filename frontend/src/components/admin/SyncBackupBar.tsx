@@ -39,7 +39,7 @@ export function SyncBackupBar({
   const [queue, setQueue] = useState<SyncQueueItem[]>([]);
   const [backups, setBackups] = useState<BackupFileItem[]>([]);
   const [backupDir, setBackupDir] = useState("");
-  const [serverUrlInput, setServerUrlInput] = useState(syncStatus?.serverUrl || "https://kevstore.web.id");
+  const [serverUrlInput, setServerUrlInput] = useState(syncStatus?.serverUrl || "https://kevs.my.id");
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -234,7 +234,7 @@ export function SyncBackupBar({
                   <input
                     value={serverUrlInput}
                     onChange={(e) => setServerUrlInput(e.target.value)}
-                    placeholder="https://kevstore.web.id"
+                    placeholder="https://kevs.my.id"
                     className="min-w-0 flex-1 rounded-xl border border-[#16366f] bg-[#060f20] px-3 py-2 text-sm text-white outline-none focus:border-blue-400"
                   />
                   <button
@@ -249,10 +249,10 @@ export function SyncBackupBar({
                 <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-400">
                   <button
                     type="button"
-                    onClick={() => setServerUrlInput("https://kevstore.web.id")}
+                    onClick={() => setServerUrlInput("https://kevs.my.id")}
                     className="rounded-md border border-white/10 px-2 py-0.5 hover:bg-white/10"
                   >
-                    https://kevstore.web.id
+                    https://kevs.my.id
                   </button>
                   <button
                     type="button"
