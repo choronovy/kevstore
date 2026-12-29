@@ -8,7 +8,7 @@ class Auth extends CI_Controller
 		parent::__construct();
 	}
 
-	// ================= LOGIN =================
+	// login ya 
 
 	public function index()
 	{
