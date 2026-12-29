@@ -62,7 +62,7 @@
 
 <main id="main" class="main">
   <?php
-    $bulk_products = !empty($bulk_products) ? $bulk_products : ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'];
+    $bulk_products = !empty($bulk_products) ? $bulk_products : ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'];
     $bulk_product = in_array(($bulk_product ?? 'APPLE MUSIC'), $bulk_products, true)
       ? ($bulk_product ?? 'APPLE MUSIC')
       : ($bulk_products[0] ?? 'APPLE MUSIC');
@@ -84,8 +84,8 @@
                 ? 'Format Adobe: password akun lalu email:password akses:token:uuid; baris pemisah - boleh digunakan. Daftar email, baris Syarat & Ketentuan, lalu Akses email juga didukung. Format pemisah | yang lama tetap didukung.'
                 : ($bulk_product === 'GEMINI'
                   ? 'Format Gemini: tempel daftar bernomor Email, Password, dan 2FA.'
-                  : (in_array($bulk_product, ['APPLE MUSIC', 'ZOOM'], true)
-                    ? 'Format ' . ($bulk_product === 'ZOOM' ? 'Zoom' : 'Apple Music') . ': username|password, daftar bernomor (1. email | password), atau format Email & Password.'
+                  : (in_array($bulk_product, ['SPOTIFY', 'APPLE MUSIC', 'ZOOM'], true)
+                    ? 'Format ' . ($bulk_product === 'SPOTIFY' ? 'Spotify' : ($bulk_product === 'ZOOM' ? 'Zoom' : 'Apple Music')) . ': username|password, daftar bernomor (1. email | password), atau format Email & Password.'
                     : 'Format: username|password. Satu akun ditulis dalam satu baris.')) ?>
             </div>
           </div>
@@ -118,7 +118,7 @@
                 ? 'PasswordAkun123&#10;user@hotmail.com:passwordAkses123:token:uuid&#10;&#10;atau&#10;&#10;user1@example.com&#10;user2@example.com&#10;&#10;Syarat &amp; Ketentuan&#10;- Akses email mail.example.com'
                 : ($bulk_product === 'GEMINI'
                   ? '1. Email: user1@gmail.com&#10;- Password: password123 2fa : https://totp.example/#/secret'
-                  : ($bulk_product === 'APPLE MUSIC'
+                  : (in_array($bulk_product, ['SPOTIFY', 'APPLE MUSIC'], true)
                     ? 'username1|password1&#10;1. arthurlubo59@orderbyaa.online | Termination$30&#10;&#10;3. Email: witarupa45@dusasla.com&#10;- Password: Masuk@123'
                     : ($bulk_product === 'ZOOM'
                       ? 'username1|password1&#10;5. Email: vaziga@zovlyx.fun&#10;- Password: Masuk123'
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const isGemini = product === 'GEMINI';
     const isAdobe = product === 'ADOBE';
     const isZoom = product === 'ZOOM';
-    const isAppleOrZoom = product === 'APPLE MUSIC' || isZoom;
+    const isSpotifyOrAppleOrZoom = product === 'SPOTIFY' || product === 'APPLE MUSIC' || isZoom;
     const usesEmailFormat = isGemini || isAdobe;
     zoomDurationField.hidden = !isZoom;
     zoomDuration.required = isZoom;
@@ -171,14 +171,14 @@ document.addEventListener('DOMContentLoaded', function () {
       ? 'Format Adobe: password akun lalu email:password akses:token:uuid; baris pemisah - boleh digunakan. Daftar email, baris Syarat & Ketentuan, lalu Akses email juga didukung. Format pemisah | yang lama tetap didukung.'
       : (isGemini
         ? 'Format Gemini: tempel daftar bernomor Email, Password, dan 2FA.'
-        : (isAppleOrZoom
-          ? 'Format ' + (isZoom ? 'Zoom' : 'Apple Music') + ': username|password, daftar bernomor (1. email | password), atau format Email & Password.'
+        : (isSpotifyOrAppleOrZoom
+          ? 'Format ' + (product === 'SPOTIFY' ? 'Spotify' : (isZoom ? 'Zoom' : 'Apple Music')) + ': username|password, daftar bernomor (1. email | password), atau format Email & Password.'
           : 'Format: username|password. Satu akun ditulis dalam satu baris.'));
     accountsInput.placeholder = isAdobe
       ? 'PasswordAkun123\nuser@hotmail.com:passwordAkses123:token:uuid\n\natau\n\nuser1@example.com\nuser2@example.com\n\nSyarat & Ketentuan\n- Akses email mail.example.com'
       : (isGemini
         ? '1. Email: user1@gmail.com\n- Password: password123 2fa : https://totp.example/#/secret'
-        : (product === 'APPLE MUSIC'
+        : (product === 'SPOTIFY' || product === 'APPLE MUSIC'
           ? 'username1|password1\n1. arthurlubo59@orderbyaa.online | Termination$30\n\n3. Email: witarupa45@dusasla.com\n- Password: Masuk@123'
           : (isZoom
             ? 'username1|password1\n5. Email: vaziga@zovlyx.fun\n- Password: Masuk123'

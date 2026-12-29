@@ -418,7 +418,7 @@ input[type="month"]::-webkit-calendar-picker-indicator {
 
 .dashboard-main-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(60, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -429,11 +429,11 @@ input[type="month"]::-webkit-calendar-picker-indicator {
 }
 
 .metric-link.metric-summary {
-  grid-column: span 4;
+  grid-column: span 20;
 }
 
 .metric-link.metric-product {
-  grid-column: span 3;
+  grid-column: span 12;
 }
 
 .dashboard-main-grid .metric-card,
@@ -605,7 +605,22 @@ input[type="month"]::-webkit-calendar-picker-indicator {
   color: #f97316 !important;
 }
 
-/* 4 Product Cards */
+/* 5 Product Cards */
+.product-card-spotify,
+.kelola-product-spotify {
+  border-color: rgba(34, 197, 94, 0.48) !important;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.12), #0b1f3a 58%) !important;
+}
+.product-card-spotify .card-icon,
+.kelola-product-spotify .kelola-metric-icon {
+  background: rgba(34, 197, 94, 0.16) !important;
+  color: #4ade80 !important;
+}
+.product-card-spotify .card-icon i,
+.kelola-product-spotify .kelola-metric-icon i {
+  color: #4ade80 !important;
+}
+
 .product-card-apple-music,
 .kelola-product-apple-music {
   border-color: rgba(236, 72, 153, 0.48) !important;
@@ -696,7 +711,7 @@ input[type="month"]::-webkit-calendar-picker-indicator {
 
 .kelola-metric-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(60, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -708,11 +723,11 @@ input[type="month"]::-webkit-calendar-picker-indicator {
 }
 
 .kelola-metric-link.summary {
-  grid-column: span 4;
+  grid-column: span 20;
 }
 
 .kelola-metric-link.product {
-  grid-column: span 3;
+  grid-column: span 12;
 }
 
 .dashboard-table-card {

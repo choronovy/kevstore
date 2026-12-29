@@ -532,6 +532,7 @@
       $aktif = 0;
       $belum_terjual = 0;
       $produk_belum_terjual = [
+        'SPOTIFY' => 0,
         'APPLE MUSIC' => 0,
         'GROK' => 0,
       ];
@@ -720,6 +721,7 @@
           <!-- PRODUK BELUM TERJUAL -->
           <?php
             $produk_visual = [
+              'SPOTIFY' => ['icon' => 'bi-spotify', 'class' => 'product-card-spotify'],
               'APPLE MUSIC' => ['icon' => 'bi-music-note-beamed', 'class' => 'product-card-apple-music'],
               'GROK' => ['icon' => 'bi-robot', 'class' => 'product-card-grok'],
             ];
@@ -835,7 +837,7 @@
 $account_product = strtoupper(trim((string) $a->nama_akun));
 $limit = $account_product === 'ADOBE'
   ? 2
-  : ((in_array($account_product, ['APPLE MUSIC', 'GEMINI'], true) || preg_match('/^ZOOM(?:\s|$)/', $account_product))
+  : ((in_array($account_product, ['SPOTIFY', 'APPLE MUSIC', 'GEMINI'], true) || preg_match('/^ZOOM(?:\s|$)/', $account_product))
     ? 1
     : (($a->kategori == 'private') ? 1 : 4));
 ?>
@@ -1331,6 +1333,9 @@ $limit = $account_product === 'ADOBE'
 <style>
   .product-filter-card { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
   .product-filter-card:hover { transform: translateY(-3px); }
+  .product-card-spotify { border-color: rgba(34, 197, 94, .4) !important; }
+  .product-card-spotify .card-icon { color: #4ade80 !important; background: rgba(34, 197, 94, .16) !important; box-shadow: 0 0 22px rgba(34, 197, 94, .3); }
+  .product-card-spotify:hover { box-shadow: 0 0 24px rgba(34, 197, 94, .22); }
   .product-card-apple-music { border-color: rgba(236, 72, 153, .4) !important; }
   .product-card-apple-music .card-icon { color: #f472b6 !important; background: rgba(236, 72, 153, .16) !important; box-shadow: 0 0 22px rgba(236, 72, 153, .3); }
   .product-card-apple-music:hover { box-shadow: 0 0 24px rgba(236, 72, 153, .22); }
@@ -1533,6 +1538,20 @@ dilarang Mengganti Email & Password & MENDISABLE email dan X
 MELANGGAR? DENDA 500K + GARANSI HANGUS + AKUN DI TARIK`;
   }
 
+  function getSpotifyCopyText(username, password) {
+    return `Username : ${username}
+Password : ${password}
+Di ketik ulang ka jangan di salin
+❗️Dilarang ganti username & email
+❗️Melanggar peraturan diatas nogaransi
+❗️Disarankan 1-2 device saja loginya
+❗️Garansi 25 hari selama durasi
+❗️Tidak boleh mengganti nama/foto profile selama berlangganan (rawan terdeteksi sistem)
+
+TIPS:
+sebelum login disarankan Clear Data dulu untuk pengguna android dan Install ulang app spotify untuk pengguna iOS, agar terhindari dari incorrect password padahal sudah benar`;
+  }
+
   function getAppleMusicCopyText(username, password) {
     return `Username : ${username}
 Password : ${password}`;
@@ -1593,7 +1612,7 @@ Password : ${password}
   function getAkunLimit(kategori, namaAkun) {
     const product = String(namaAkun || '').trim().toUpperCase();
     if (product === 'ADOBE') return 2;
-    if (['APPLE MUSIC', 'GEMINI'].includes(product) || product.startsWith('ZOOM')) return 1;
+    if (['SPOTIFY', 'APPLE MUSIC', 'GEMINI'].includes(product) || product.startsWith('ZOOM')) return 1;
     return kategori === 'private' ? 1 : 4;
   }
 
@@ -1706,11 +1725,13 @@ Password : ${password}
     const twoFa = target.dataset.twoFa || '';
     const copyText = product === 'GEMINI'
       ? twoFa
-      : (product === 'APPLE MUSIC'
-        ? getAppleMusicCopyText(username, password)
-        : (product === 'ZOOM'
-          ? getZoomCopyText(username, password)
-          : (product === 'ADOBE' ? getAdobeCopyText(username, password) : getLoginText(kategori, username, password))));
+      : (product === 'SPOTIFY'
+        ? getSpotifyCopyText(username, password)
+        : (product === 'APPLE MUSIC'
+          ? getAppleMusicCopyText(username, password)
+          : (product === 'ZOOM'
+            ? getZoomCopyText(username, password)
+            : (product === 'ADOBE' ? getAdobeCopyText(username, password) : getLoginText(kategori, username, password)))));
 
     if (product === 'GEMINI' && copyText === '') {
       alert('Data 2FA Gemini masih kosong');

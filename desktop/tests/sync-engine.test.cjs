@@ -283,7 +283,7 @@ test("HTML 404 on api/health and api/sync/snapshot falls back to paginated sync 
     assert.equal(engine.listAkunLocal().data[0].username, "g@mail.com");
     assert.deepEqual(
       engine.listJenisAkunLocal().data.map((j) => j.nama_akun),
-      ["ADOBE", "APPLE MUSIC", "GEMINI", "ZOOM"],
+      ["ADOBE", "APPLE MUSIC", "GEMINI", "SPOTIFY", "ZOOM"],
     );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -324,7 +324,7 @@ test("parseBulkAccountRows matches web Admin::parse_bulk_account_rows formats", 
   assert.equal(geminiRows[0].two_fa, "https://totp.example/#/SECRET1");
   assert.equal(geminiRows[1].two_fa, "SECRET2");
 
-  // 4. Apple Music & Zoom mixed formats
+  // 4. Spotify, Apple Music & Zoom mixed formats
   const appleZoomRows = parseBulkAccountRows(
     "username1|password1\n1. arthurlubo59@orderbyaa.online | Termination$30\n\n3. Email: witarupa45@dusasla.com\n- Password: Masuk@123",
     "APPLE MUSIC",
@@ -335,6 +335,18 @@ test("parseBulkAccountRows matches web Admin::parse_bulk_account_rows formats", 
   assert.equal(appleZoomRows[1].username, "username1");
   assert.equal(appleZoomRows[2].username, "arthurlubo59@orderbyaa.online");
   assert.equal(appleZoomRows[2].password, "Termination$30");
+
+  const spotifyRows = parseBulkAccountRows(
+    "spotuser1|spotpass1\n2. spot2@example.com | Spot$22\n\nEmail : user@outlook.com\nPassword : Premium123@",
+    "SPOTIFY",
+  );
+  assert.equal(spotifyRows.length, 3);
+  assert.equal(spotifyRows[0].username, "user@outlook.com");
+  assert.equal(spotifyRows[0].password, "Premium123@");
+  assert.equal(spotifyRows[1].username, "spotuser1");
+  assert.equal(spotifyRows[1].password, "spotpass1");
+  assert.equal(spotifyRows[2].username, "spot2@example.com");
+  assert.equal(spotifyRows[2].password, "Spot$22");
 });
 
 test("buildAccountsXlsxBuffer generates valid ZIP/OOXML Excel file with escaped account data", async () => {

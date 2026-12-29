@@ -35,8 +35,8 @@
   $akun_produk = strtolower(trim((string) $this->input->get('product')));
   $akun_zoom_duration = strtolower(trim((string) $this->input->get('durasi_zoom')));
   $sidebar_products = $role_prefix === 'admin'
-    ? ['APPLE MUSIC' => 'Apple Music', 'GEMINI' => 'Gemini', 'ZOOM' => 'Zoom', 'ADOBE' => 'Adobe']
-    : ['APPLE MUSIC' => 'Apple Music', 'GROK' => 'Grok'];
+    ? ['SPOTIFY' => 'Spotify', 'APPLE MUSIC' => 'Apple Music', 'GEMINI' => 'Gemini', 'ZOOM' => 'Zoom', 'ADOBE' => 'Adobe']
+    : ['SPOTIFY' => 'Spotify', 'APPLE MUSIC' => 'Apple Music', 'GROK' => 'Grok'];
 
   // GANTI PASSWORD EXP ACTIVE
   $is_ganti_password_exp = ($method == 'ganti_password_exp');

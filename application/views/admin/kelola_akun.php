@@ -306,10 +306,10 @@
   }
 
   .kelola-layout-row > .col-xxl-3 { display: none; }
-  .kelola-metric-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
+  .kelola-metric-grid { display:grid; grid-template-columns:repeat(60,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
   .kelola-metric-link { text-decoration:none!important; min-width:0; }
-  .kelola-metric-link.summary { grid-column:span 4; }
-  .kelola-metric-link.product { grid-column:span 3; }
+  .kelola-metric-link.summary { grid-column:span 20; }
+  .kelola-metric-link.product { grid-column:span 12; }
   .kelola-metric-card { height:156px; min-height:156px; margin:0!important; transition:.2s; }
   .kelola-metric-card:hover { transform:translateY(-3px); border-color:rgba(96,165,250,.38)!important; }
   .kelola-metric-card .card-body { height:100%; display:grid; grid-template-rows:max-content max-content; align-content:center; gap:16px; padding:18px 20px!important; }
@@ -326,6 +326,8 @@
   .kelola-metric-total .kelola-metric-icon { color:#6366f1; background:rgba(99,102,241,.14); }
   .kelola-metric-active .kelola-metric-icon { color:#22c55e; background:rgba(34,197,94,.14); }
   .kelola-metric-problem .kelola-metric-icon { color:#f97316; background:rgba(249,115,22,.14); }
+  .kelola-product-spotify { border-color:rgba(34,197,94,.44)!important; }
+  .kelola-product-spotify .kelola-metric-icon { color:#4ade80; background:rgba(34,197,94,.14); }
   .kelola-product-apple-music { border-color:rgba(236,72,153,.42)!important; }
   .kelola-product-apple-music .kelola-metric-icon { color:#f472b6; background:rgba(236,72,153,.14); }
 
@@ -679,7 +681,7 @@
 
   $is_password_exp_page = (($page_title ?? '') === 'Ganti Password Exp');
   $bulk_product = strtoupper(trim((string) ($selected_product ?? $this->input->get('product'))));
-  $bulk_product = in_array($bulk_product, ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true) ? $bulk_product : '';
+  $bulk_product = in_array($bulk_product, ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true) ? $bulk_product : '';
   $selected_zoom_duration = $selected_zoom_duration ?? null;
   ?>
   <!-- kelola-akun-table-fix-v3-manual-controls -->
@@ -764,7 +766,7 @@
       }
 
       $summary = ['total' => count($summary_accounts), 'aktif' => 0, 'bermasalah' => 0];
-      $summary_products = array_fill_keys(['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], 0);
+      $summary_products = array_fill_keys(['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], 0);
       foreach ($summary_accounts as $summary_account) {
         $summary_status = kevstore_effective_akun_status($summary_account->status ?? '', $summary_account->note ?? '');
         if ($summary_status === 'aktif') $summary['aktif']++;
@@ -803,6 +805,7 @@
         [$summary_scope_name !== '' ? 'Total Akun ' . $summary_scope_name : 'Total Seluruh Akun', $summary['total'], 'bi-box', 'summary', 'kelola-metric-total', $summary_total_url, '100%', $summary_scope_name !== '' ? 'Semua akun ' . $summary_scope_name : 'Semua akun', 'text-warning'],
         ['Akun Aktif', $summary['aktif'], 'bi-check-circle', 'summary', 'kelola-metric-active', $summary_active_url, round(($summary['aktif'] / $summary_total) * 100) . '%', 'Status aktif', 'text-success'],
         ['Akun Bermasalah', $summary['bermasalah'], 'bi-exclamation-octagon', 'summary', 'kelola-metric-problem', base_url('admin/akun_bermasalah'), round(($summary['bermasalah'] / $summary_total) * 100) . '%', 'Perlu dicek', 'text-danger'],
+        ['Spotify', $summary_products['SPOTIFY'], 'bi-spotify', 'product', 'kelola-product-spotify', base_url('admin/kelola_akun?product=SPOTIFY&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
         ['Apple Music', $summary_products['APPLE MUSIC'], 'bi-music-note-beamed', 'product', 'kelola-product-apple-music', base_url('admin/kelola_akun?product=' . rawurlencode('APPLE MUSIC') . '&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
 
         ['Gemini', $summary_products['GEMINI'], 'bi-stars', 'product', 'kelola-product-gemini', base_url('admin/kelola_akun?product=GEMINI&search_akun=belum_terjual'), 'Belum terjual', 'Klik untuk lihat', 'text-warning'],
@@ -1197,7 +1200,7 @@
                 <label class="form-label" for="kelola_product">Jenis akun</label>
                 <select class="form-control" id="kelola_product" name="product" onchange="this.form.submit()">
                   <option value="">Semua jenis akun</option>
-                  <?php foreach (['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'] as $filter_product): ?>
+                  <?php foreach (['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'] as $filter_product): ?>
                     <option value="<?= $filter_product ?>" <?= ($selected_product ?? '') === $filter_product ? 'selected' : '' ?>><?= ucwords(strtolower($filter_product)) ?></option>
                   <?php endforeach; ?>
                 </select>

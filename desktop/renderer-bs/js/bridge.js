@@ -57,7 +57,7 @@ window.Kev = (() => {
   function accountLimit(namaAkun, kategori) {
     const p = String(namaAkun || "").trim().toUpperCase();
     if (p === "ADOBE") return 2;
-    if (["APPLE MUSIC", "GEMINI"].includes(p) || /^ZOOM(?:\s|$)/.test(p)) return 1;
+    if (["SPOTIFY", "APPLE MUSIC", "GEMINI"].includes(p) || /^ZOOM(?:\s|$)/.test(p)) return 1;
     return String(kategori || "").toLowerCase() === "private" ? 1 : 4;
   }
 
@@ -175,6 +175,9 @@ window.Kev = (() => {
       throw new Error("Data 2FA Gemini masih kosong. Isi 2FA terlebih dahulu.");
     }
     if (product === "GEMINI") return twoFa;
+    if (product === "SPOTIFY") {
+      return `Username : ${uname}\nPassword : ${pass}\nDi ketik ulang ka jangan di salin\n❗️Dilarang ganti username & email\n❗️Melanggar peraturan diatas nogaransi\n❗️Disarankan 1-2 device saja loginya\n❗️Garansi 25 hari selama durasi\n❗️Tidak boleh mengganti nama/foto profile selama berlangganan (rawan terdeteksi sistem)\n\nTIPS:\nsebelum login disarankan Clear Data dulu untuk pengguna android dan Install ulang app spotify untuk pengguna iOS, agar terhindari dari incorrect password padahal sudah benar`;
+    }
     if (product === "APPLE MUSIC") return `Username : ${uname}\nPassword : ${pass}`;
     if (product === "ZOOM") {
       return `Mohon dibaca\nUsername : ${uname}\nPassword : ${pass}\nBuka zoom.com.\nPilih Sign In with Email.\nWAJIB: Ketik ulang email dan password secara manual. Jangan menggunakan copy-paste.\nJika muncul permintaan verifikasi, silakan klik Skip saja.`;

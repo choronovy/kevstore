@@ -427,7 +427,7 @@ private function get_notification_data()
     {
         $data['akun'] = $this->db->get('akun')->result();
         $dashboard_product = strtoupper(trim((string) $this->input->get('produk')));
-        $dashboard_product = in_array($dashboard_product, ['APPLE MUSIC', 'GROK', 'GEMINI'], true)
+        $dashboard_product = in_array($dashboard_product, ['SPOTIFY', 'APPLE MUSIC', 'GROK', 'GEMINI'], true)
             ? $dashboard_product
             : '';
         $data['dashboard_product'] = $dashboard_product;
@@ -659,7 +659,7 @@ private function get_notification_data()
         if (!$this->input->post()) {
             $data = $this->get_notification_data();
             $bulk_product = strtoupper(trim((string) $this->input->get('product')));
-            $data['bulk_product'] = in_array($bulk_product, ['APPLE MUSIC', 'GROK'], true)
+            $data['bulk_product'] = in_array($bulk_product, ['SPOTIFY', 'APPLE MUSIC', 'GROK'], true)
                 ? $bulk_product
                 : 'GROK';
 
@@ -673,13 +673,13 @@ private function get_notification_data()
 
         $bulk_accounts = (string) $this->input->post('bulk_accounts');
         $bulk_product = strtoupper(trim((string) $this->input->post('product')));
-        $bulk_product = in_array($bulk_product, ['APPLE MUSIC', 'GROK'], true)
+        $bulk_product = in_array($bulk_product, ['SPOTIFY', 'APPLE MUSIC', 'GROK'], true)
             ? $bulk_product
             : 'GROK';
         $bulk_max_user = 0;
         $rows = [];
 
-        if ($bulk_product === 'APPLE MUSIC') {
+        if (in_array($bulk_product, ['SPOTIFY', 'APPLE MUSIC'], true)) {
             $remaining_text = preg_replace_callback(
                 '/(?:^|\R)\s*(?:\d+\.\s*)?Email\s*:\s*([^\s\r\n]+)[^\r\n]*\R\s*(?:[^\p{L}\p{N}\r\n]\s*)?Password\s*:\s*([^\r\n]*)/iu',
                 static function ($match) use (&$rows) {
@@ -1139,7 +1139,7 @@ private function get_notification_data()
 
         // limit berdasarkan kategori
         $product = strtoupper(trim((string) $akun->nama_akun));
-        $is_single_use_product = in_array($product, ['APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
+        $is_single_use_product = in_array($product, ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
             || preg_match('/^ZOOM(?:\s|$)/', $product) === 1;
         $max_limit = $product === 'ADOBE' ? 2 : ($is_single_use_product ? 1 : (($akun->kategori == 'private') ? 1 : 4));
 
@@ -1216,7 +1216,7 @@ private function get_notification_data()
         }
 
         $product = strtoupper(trim((string) $akun->nama_akun));
-        $is_single_use_product = in_array($product, ['APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
+        $is_single_use_product = in_array($product, ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
             || preg_match('/^ZOOM(?:\s|$)/', $product) === 1;
         $limit = $product === 'ADOBE' ? 2 : ($is_single_use_product ? 1 : (($akun->kategori == 'private') ? 1 : 4));
 

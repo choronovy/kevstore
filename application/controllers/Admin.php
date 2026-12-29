@@ -76,7 +76,7 @@ class Admin extends CI_Controller
     private function is_single_use_product($product)
     {
         $product = strtoupper(trim((string) $product));
-        return in_array($product, ['APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
+        return in_array($product, ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ADOBE'], true)
             || preg_match('/^ZOOM(?:\s|$)/', $product) === 1;
     }
 
@@ -122,7 +122,7 @@ class Admin extends CI_Controller
         // memakai masa tunggu lama, yaitu 7 hari.
         $eligible_accounts = $this->db
             ->group_start()
-                ->where_in('nama_akun', ['APPLE MUSIC', 'ZOOM'])
+                ->where_in('nama_akun', ['SPOTIFY', 'APPLE MUSIC', 'ZOOM'])
                 ->or_like('nama_akun', 'ZOOM ', 'after')
             ->group_end()
             ->where("LOWER(REPLACE(REPLACE(status, ' ', '_'), '-', '_')) = 'terjual'", null, false)
@@ -134,9 +134,9 @@ class Admin extends CI_Controller
             $product = strtoupper(trim((string) $account->nama_akun));
             $wait_until = strtotime($account->last_edited_at . ' +7 days');
 
-            // Apple Music yang memiliki tanggal expired baru boleh masuk Bin
+            // Spotify dan Apple Music yang memiliki tanggal expired baru boleh masuk Bin
             // setelah tanggal expired terlewati dan 7 hari masa tunggu selesai.
-            if ($product === 'APPLE MUSIC' && !empty($account->expired_password)) {
+            if (in_array($product, ['SPOTIFY', 'APPLE MUSIC'], true) && !empty($account->expired_password)) {
                 $expired_at = strtotime((string) $account->expired_password . ' 23:59:59');
                 if ($expired_at !== false) {
                     $wait_until = max($wait_until, strtotime('+7 days', $expired_at));
@@ -280,7 +280,7 @@ class Admin extends CI_Controller
 
     private function default_account_types()
     {
-        return ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'];
+        return ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'];
     }
 
     private function account_type_slug($name)
@@ -348,13 +348,31 @@ class Admin extends CI_Controller
             }
         }
 
+        if (!isset($types['SPOTIFY']) && !$this->find_account_type('SPOTIFY')) {
+            $types['SPOTIFY'] = 'SPOTIFY';
+        }
+
         return $types ? array_values($types) : $this->default_account_types();
     }
 
     private function get_account_type_id($name)
     {
         $this->ensure_default_account_types();
-        $type = $this->find_account_type($name);
+        $normalized = strtoupper(trim((string) $name));
+        $type = $this->find_account_type($normalized);
+        if (!$type && in_array($normalized, $this->default_account_types(), true) && $this->db->table_exists('jenis_akun')) {
+            $this->db->insert('jenis_akun', [
+                'nama_akun' => $normalized,
+                'slug' => $this->account_type_slug($normalized),
+                'website_resmi' => null,
+                'status' => 'aktif',
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+            if (isset($this->realtime)) {
+                $this->realtime->mark_dirty(['jenis_akun']);
+            }
+            $type = $this->find_account_type($normalized);
+        }
         return $type ? (int) $type->id_jenis_akun : null;
     }
 
@@ -665,7 +683,7 @@ private function get_notification_data()
     {
         $data['akun'] = $this->db->get('akun')->result();
         $dashboard_product = strtoupper(trim((string) $this->input->get('produk')));
-        $dashboard_product = in_array($dashboard_product, ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true)
+        $dashboard_product = in_array($dashboard_product, ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true)
             ? $dashboard_product
             : '';
         $data['dashboard_product'] = $dashboard_product;
@@ -683,7 +701,7 @@ if ($dashboard_product !== '') {
     }
 } else {
     $available_accounts_query->group_start()
-        ->where_in('nama_akun', ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'])
+        ->where_in('nama_akun', ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'])
         ->or_like('UPPER(nama_akun)', 'ZOOM ', 'after')
         ->group_end();
 }
@@ -737,7 +755,7 @@ $data['akun_belum_penuh'] = $available_accounts_query
         }
         $keyword = trim((string) $this->input->get('search_akun'));
         $product = strtoupper(trim((string) $this->input->get('product')));
-        $product = in_array($product, ['APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true)
+        $product = in_array($product, ['SPOTIFY', 'APPLE MUSIC', 'GEMINI', 'ZOOM', 'ADOBE'], true)
             ? $product
             : '';
         $zoom_duration = $this->normalize_zoom_duration($product !== '' ? $product : 'ZOOM', $this->input->get('durasi_zoom'));
@@ -1457,11 +1475,11 @@ $data['akun_belum_penuh'] = $available_accounts_query
             }
         }
 
-        // Format Apple Music dan Zoom mendukung:
+        // Format Spotify, Apple Music dan Zoom mendukung:
         // 1) 5. Email: user@domain.com \n - Password: Password123
         // 2) 1. user@domain.com | Password123
         // 3) username|password
-        if (in_array($bulk_product, ['APPLE MUSIC', 'ZOOM'], true)) {
+        if (in_array($bulk_product, ['SPOTIFY', 'APPLE MUSIC', 'ZOOM'], true)) {
             $remaining_text = preg_replace_callback(
                 '/(?:^|\R)\s*(?:\d+\.\s*)?Email\s*:\s*([^\s\r\n]+)[^\r\n]*\R\s*(?:[^\p{L}\p{N}\r\n]\s*)?Password\s*:\s*([^\r\n]*)/iu',
                 static function ($match) use (&$rows) {
@@ -2430,7 +2448,7 @@ $data['akun_belum_penuh'] = $available_accounts_query
         date_default_timezone_set('Asia/Jakarta');
 
         $return_to = trim((string) ($this->input->post('return_to') ?: $this->input->get('return_to')));
-        if (!preg_match('/^admin(?:\?produk=(?:APPLE(?:\+|%20|\s)MUSIC|GEMINI|ZOOM|ADOBE)|\/kelola_akun(?:\?[A-Za-z0-9_%+&=.-]*)?)?$/', $return_to)) {
+        if (!preg_match('/^admin(?:\?produk=(?:SPOTIFY|APPLE(?:\+|%20|\s)MUSIC|GEMINI|ZOOM|ADOBE)|\/kelola_akun(?:\?[A-Za-z0-9_%+&=.-]*)?)?$/', $return_to)) {
             $return_to = 'admin';
         }
 

@@ -17,10 +17,10 @@ window.KevPages.renderPenjualan = function (root, ctx) {
   if (now < weeklyStart) weeklyStart.setDate(weeklyStart.getDate() - 7);
   const periodStart = period === "harian" ? dailyStart : period === "mingguan" ? weeklyStart : null;
 
-  const products = ["APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"];
-  const sales = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
-  const allSales = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
-  const stock = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+  const products = ["SPOTIFY", "APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"];
+  const sales = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+  const allSales = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+  const stock = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
   const zoomStock = { "1_bulan": 0, "14_hari": 0 };
 
   for (const acc of accounts) {
@@ -75,6 +75,7 @@ window.KevPages.renderPenjualan = function (root, ctx) {
 
       <div class="row g-2 mb-4">
         ${[
+          { lbl: "Spotify Terjual", val: sales.SPOTIFY, bg: "#0e2e26", bd: "#22c55e" },
           { lbl: "Apple Music Terjual", val: sales["APPLE MUSIC"], bg: "#26122c", bd: "#ec4899" },
           { lbl: "Gemini Terjual", val: sales.GEMINI, bg: "#19283a", bd: "#eab308" },
           { lbl: "Zoom Terjual", val: sales.ZOOM, bg: "#10294a", bd: "#3b82f6" },
@@ -84,7 +85,7 @@ window.KevPages.renderPenjualan = function (root, ctx) {
         ]
           .map(
             (c) => `
-          <div class="col-6 col-lg-4 col-xl-2">
+          <div class="col-6 col-md-4 col-xl">
             <div class="p-3 rounded-3 h-100" style="background:${c.bg};border:1px solid ${c.bd};">
               <div class="text-secondary" style="font-size:11px;">${esc(c.lbl)}</div>
               <div class="fs-4 fw-bold text-white mt-1">${c.val}</div>
@@ -181,7 +182,7 @@ window.KevPages.renderPenjualan = function (root, ctx) {
         colors: ["#60a5fa"],
         dataLabels: { enabled: false },
         xaxis: {
-          categories: ["Apple Music", "Gemini", "Zoom", "Adobe"],
+          categories: ["Spotify", "Apple Music", "Gemini", "Zoom", "Adobe"],
           labels: { style: { colors: "#8fa5cf" } },
         },
         yaxis: {
@@ -218,7 +219,7 @@ window.KevPages.renderBin = function (root, ctx) {
     <div class="pagetitle"><h1>Bin</h1><nav><ol class="breadcrumb"><li class="breadcrumb-item"><a href="javascript:void(0)" data-go-home>Admin</a></li><li class="breadcrumb-item active">Bin</li></ol></nav></div>
     <div class="d-flex gap-3 align-items-start p-3 rounded-3 mb-3 small" style="background:rgba(59,130,246,.08);border:1px solid rgba(96,165,250,.25);color:#a9c6f5;">
       <i class="bi bi-info-circle text-info fs-5"></i>
-      <div>Akun Apple Music dan Zoom yang berstatus terjual selama 7 hari dipindahkan ke sini. Data di Bin akan dihapus permanen setelah 7 hari jika tidak dipulihkan.</div>
+      <div>Akun Spotify, Apple Music, dan Zoom yang berstatus terjual selama 7 hari dipindahkan ke sini. Data di Bin akan dihapus permanen setelah 7 hari jika tidak dipulihkan.</div>
     </div>
 
     <section class="section">
@@ -228,6 +229,7 @@ window.KevPages.renderBin = function (root, ctx) {
           <div class="d-flex flex-wrap gap-2">
             <select id="binProdSel" class="form-select form-select-sm" style="width:auto;">
               <option value="">Semua jenis akun</option>
+              <option value="SPOTIFY" ${st.product === "SPOTIFY" ? "selected" : ""}>Spotify</option>
               <option value="APPLE MUSIC" ${st.product === "APPLE MUSIC" ? "selected" : ""}>Apple Music</option>
               <option value="ZOOM" ${st.product === "ZOOM" ? "selected" : ""}>Zoom</option>
             </select>

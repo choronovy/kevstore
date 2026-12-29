@@ -114,10 +114,18 @@ function kategoriBadgeClass(kategori: string) {
   return "border-[#eab308] bg-[#eab308]/15 text-[#facc15]";
 }
 
+function SpotifyIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21Zm4.82 15.14a.65.65 0 0 1-.9.22c-2.46-1.5-5.56-1.84-9.21-1a.65.65 0 0 1-.29-1.27c3.99-.91 7.42-.52 10.18 1.16a.65.65 0 0 1 .22.89Zm1.29-2.86a.82.82 0 0 1-1.12.27c-2.82-1.73-7.12-2.23-10.45-1.22a.82.82 0 1 1-.48-1.56c3.8-1.15 8.53-.59 11.78 1.4a.82.82 0 0 1 .27 1.11Zm.11-2.98c-3.38-2.01-8.95-2.19-12.18-1.21a.98.98 0 0 1-.57-1.88c3.71-1.13 9.86-.91 13.75 1.4a.98.98 0 0 1-1 1.69Z" />
+    </svg>
+  );
+}
+
 function accountLimit(namaAkun: string, kategori: string) {
   const p = (namaAkun || "").trim().toUpperCase();
   if (p === "ADOBE") return 2;
-  if (["APPLE MUSIC", "GEMINI"].includes(p) || /^ZOOM(?:\s|$)/.test(p)) return 1;
+  if (["SPOTIFY", "APPLE MUSIC", "GEMINI"].includes(p) || /^ZOOM(?:\s|$)/.test(p)) return 1;
   return (kategori || "").toLowerCase() === "private" ? 1 : 4;
 }
 
@@ -296,7 +304,9 @@ export function StoreWorkspace({
     const copyText =
       product === "GEMINI"
         ? twoFa
-        : product === "APPLE MUSIC"
+        : product === "SPOTIFY"
+          ? `Username : ${uname}\nPassword : ${pass}\nDi ketik ulang ka jangan di salin\n❗️Dilarang ganti username & email\n❗️Melanggar peraturan diatas nogaransi\n❗️Disarankan 1-2 device saja loginya\n❗️Garansi 25 hari selama durasi\n❗️Tidak boleh mengganti nama/foto profile selama berlangganan (rawan terdeteksi sistem)\n\nTIPS:\nsebelum login disarankan Clear Data dulu untuk pengguna android dan Install ulang app spotify untuk pengguna iOS, agar terhindari dari incorrect password padahal sudah benar`
+          : product === "APPLE MUSIC"
           ? `Username : ${uname}\nPassword : ${pass}`
           : product === "ZOOM"
             ? `Mohon dibaca\nUsername : ${uname}\nPassword : ${pass}\nBuka zoom.com.\nPilih Sign In with Email.\nWAJIB: Ketik ulang email dan password secara manual. Jangan menggunakan copy-paste.\nJika muncul permintaan verifikasi, silakan klik Skip saja.`
@@ -351,7 +361,7 @@ export function StoreWorkspace({
 
   // Summary metrics matching dashboard.php & kelola_akun.php
   const metrics = useMemo(() => {
-    const products = ["APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"] as const;
+    const products = ["SPOTIFY", "APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"] as const;
     const problemSet = new Set(["deactived", "tidak_preimum", "lainnya", "ban", "verif"]);
     let aktif = 0;
     let bermasalah = 0;
@@ -363,6 +373,7 @@ export function StoreWorkspace({
     let belumTerjual = 0;
 
     const unsold: Record<string, number> = {
+      SPOTIFY: 0,
       "APPLE MUSIC": 0,
       GEMINI: 0,
       ZOOM: 0,
@@ -435,7 +446,7 @@ export function StoreWorkspace({
 
         if (dashProduct) {
           if (prod !== dashProduct) return false;
-        } else if (!["APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"].includes(prod)) {
+        } else if (!["SPOTIFY", "APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"].includes(prod)) {
           return false;
         }
 
@@ -583,7 +594,7 @@ export function StoreWorkspace({
 
   // Penjualan calculations matching akun_penjualan.php
   const salesData = useMemo(() => {
-    const products = ["APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"] as const;
+    const products = ["SPOTIFY", "APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"] as const;
     const now = new Date();
     const dailyStart = new Date(now);
     dailyStart.setHours(4, 0, 0, 0);
@@ -596,9 +607,9 @@ export function StoreWorkspace({
 
     const periodStart = salesPeriod === "harian" ? dailyStart : salesPeriod === "mingguan" ? weeklyStart : null;
 
-    const sales: Record<string, number> = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
-    const allSales: Record<string, number> = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
-    const stock: Record<string, number> = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+    const sales: Record<string, number> = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+    const allSales: Record<string, number> = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+    const stock: Record<string, number> = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
     const zoomStock = { "1_bulan": 0, "14_hari": 0 };
 
     for (const acc of accounts) {
@@ -780,8 +791,15 @@ export function StoreWorkspace({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {[
+          {
+            key: "SPOTIFY",
+            label: "Spotify",
+            border: "border-[#22c55e] bg-[#0e2e26] bg-[linear-gradient(135deg,rgba(34,197,94,0.14),transparent_58%)]",
+            iconBg: "bg-[#0e2e26] text-[#4ade80] border-[#4ade80]/38",
+            Icon: SpotifyIcon,
+          },
           {
             key: "APPLE MUSIC",
             label: "Apple Music",
@@ -961,6 +979,7 @@ export function StoreWorkspace({
                   className="w-full rounded-lg border border-[#16366f] bg-[#081225] px-3 py-2 text-xs text-white outline-none focus:border-blue-400"
                 >
                   <option value="">Semua jenis akun</option>
+                  <option value="SPOTIFY">Spotify</option>
                   <option value="APPLE MUSIC">Apple Music</option>
                   <option value="GEMINI">Gemini</option>
                   <option value="ZOOM">Zoom</option>
@@ -1232,8 +1251,8 @@ export function StoreWorkspace({
                   className="min-w-[160px] rounded-lg border border-[#16366f] bg-[#081225] px-3 py-2 text-xs text-white"
                 >
                   <option value="">Semua jenis akun</option>
-                  {["APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE", ...jenisList.map((j) => j.nama_akun.toUpperCase())]
-                    .filter((v, i, arr) => arr.indexOf(v) === i && !["SPOTIFY", "LEONARDO", "GROK"].includes(v))
+                  {["SPOTIFY", "APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE", ...jenisList.map((j) => j.nama_akun.toUpperCase())]
+                    .filter((v, i, arr) => arr.indexOf(v) === i && !["LEONARDO", "GROK"].includes(v))
                     .map((p) => (
                       <option key={p} value={p}>
                         {p.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase())}
@@ -1484,8 +1503,9 @@ export function StoreWorkspace({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-7">
             {[
+              { label: "Spotify Terjual", val: salesData.sales["SPOTIFY"], cls: "border-[#22c55e] bg-[#0e2e26]" },
               { label: "Apple Music Terjual", val: salesData.sales["APPLE MUSIC"], cls: "border-[#ec4899] bg-[#26122c]" },
               { label: "Gemini Terjual", val: salesData.sales["GEMINI"], cls: "border-[#eab308] bg-[#19283a]" },
               { label: "Zoom Terjual", val: salesData.sales["ZOOM"], cls: "border-[#3b82f6] bg-[#10294a]" },
@@ -1517,8 +1537,9 @@ export function StoreWorkspace({
                 {salesPeriod === "harian" ? "Hari Ini (mulai 04.00 WIB)" : salesPeriod === "mingguan" ? "Minggu Ini" : "Semua Waktu"}
               </h2>
               <SalesLineChart
-                labels={["Apple Music", "Gemini", "Zoom", "Adobe"]}
+                labels={["Spotify", "Apple Music", "Gemini", "Zoom", "Adobe"]}
                 values={[
+                  salesData.sales["SPOTIFY"],
                   salesData.sales["APPLE MUSIC"],
                   salesData.sales["GEMINI"],
                   salesData.sales["ZOOM"],
@@ -1623,7 +1644,7 @@ export function StoreWorkspace({
           <div className="flex items-start gap-3 rounded-[13px] border border-blue-400/25 bg-blue-500/[0.08] px-4 py-3.5 text-xs text-[#a9c6f5]">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-400" />
             <div>
-              Akun Apple Music dan Zoom yang berstatus terjual selama 7 hari dipindahkan ke sini. Data di Bin akan dihapus permanen setelah 7 hari jika tidak dipulihkan.
+              Akun Spotify, Apple Music, dan Zoom yang berstatus terjual selama 7 hari dipindahkan ke sini. Data di Bin akan dihapus permanen setelah 7 hari jika tidak dipulihkan.
             </div>
           </div>
 
@@ -1640,6 +1661,7 @@ export function StoreWorkspace({
                   className="rounded-[9px] border border-[#16366f] bg-[#081225] px-3 py-1.5 text-xs text-white"
                 >
                   <option value="">Semua jenis akun</option>
+                  <option value="SPOTIFY">Spotify</option>
                   <option value="APPLE MUSIC">Apple Music</option>
                   <option value="ZOOM">Zoom</option>
                 </select>

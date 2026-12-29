@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Info, User, X } from "lucide-react";
 import { accountKey, storeClient, type JenisAkunItem, type StoreAccount } from "@/lib/desktop-bridge";
 
-const DEFAULT_PRODUCTS = ["APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"];
-const HIDDEN_PRODUCTS = new Set(["SPOTIFY", "LEONARDO", "GROK"]);
+const DEFAULT_PRODUCTS = ["SPOTIFY", "APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"];
+const HIDDEN_PRODUCTS = new Set(["LEONARDO", "GROK"]);
 
 const KATEGORI_ITEMS = [
   { value: "private", label: "Private" },
@@ -311,15 +311,15 @@ export function BulkCreatePage({
     ? "Format Adobe: password akun lalu email:password akses:token:uuid; baris pemisah - boleh digunakan. Daftar email, baris Syarat & Ketentuan, lalu Akses email juga didukung. Format pemisah | yang lama tetap didukung."
     : isGemini
       ? "Format Gemini: tempel daftar bernomor Email, Password, dan 2FA."
-      : isZoom || upperProd === "APPLE MUSIC"
-        ? `Format ${isZoom ? "Zoom" : "Apple Music"}: username|password, daftar bernomor (1. email | password), atau format Email & Password.`
+      : isZoom || upperProd === "APPLE MUSIC" || upperProd === "SPOTIFY"
+        ? `Format ${upperProd === "SPOTIFY" ? "Spotify" : isZoom ? "Zoom" : "Apple Music"}: username|password, daftar bernomor (1. email | password), atau format Email & Password.`
         : "Format: username|password. Satu akun ditulis dalam satu baris.";
 
   const placeholderText = isAdobe
     ? "PasswordAkun123\nuser@hotmail.com:passwordAkses123:token:uuid\n\natau\n\nuser1@example.com\nuser2@example.com\n\nSyarat & Ketentuan\n- Akses email mail.example.com"
     : isGemini
       ? "1. Email: user1@gmail.com\n- Password: password123 2fa : https://totp.example/#/secret"
-      : upperProd === "APPLE MUSIC"
+      : upperProd === "APPLE MUSIC" || upperProd === "SPOTIFY"
         ? "username1|password1\n1. arthurlubo59@orderbyaa.online | Termination$30\n\n3. Email: witarupa45@dusasla.com\n- Password: Masuk@123"
         : isZoom
           ? "username1|password1\n5. Email: vaziga@zovlyx.fun\n- Password: Masuk123"

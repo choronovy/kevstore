@@ -70,7 +70,7 @@ function hashPassword(password, salt) {
 
 function productLimit(namaAkun, kategori) {
   const product = String(namaAkun || "").trim().toUpperCase();
-  const isSingle = ["APPLE MUSIC", "GEMINI", "ADOBE"].includes(product) || /^ZOOM(?:\s|$)/.test(product);
+  const isSingle = ["SPOTIFY", "APPLE MUSIC", "GEMINI", "ADOBE"].includes(product) || /^ZOOM(?:\s|$)/.test(product);
   if (product === "ADOBE") return { limit: 2, isSingleUse: true };
   if (isSingle) return { limit: 1, isSingleUse: true };
   return { limit: String(kategori || "").toLowerCase() === "private" ? 1 : 4, isSingleUse: false };
@@ -1068,7 +1068,7 @@ class SyncEngine {
     if (Number(countRow?.cnt || 0) > 0) return;
     if (this.db.getMeta("jenis_akun_seeded") === "1") return;
 
-    const defaults = ["APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"];
+    const defaults = ["SPOTIFY", "APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE"];
     const now = nowSql();
     for (const name of defaults) {
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

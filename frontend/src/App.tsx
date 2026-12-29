@@ -1021,6 +1021,7 @@ function Sidebar({
               <div className="mt-1 space-y-1 pl-4">
                 {[
                   { label: "Kelola Semua Akun", prod: "" },
+                  { label: "Spotify", prod: "SPOTIFY" },
                   { label: "Apple Music", prod: "APPLE MUSIC" },
                   { label: "Gemini", prod: "GEMINI" },
                   { label: "Zoom", prod: "ZOOM" },

@@ -9,7 +9,7 @@ window.KevPages.renderDashboard = function (root, ctx) {
   const problemSet = new Set(["deactived", "tidak_preimum", "lainnya", "ban", "verif"]);
   let aktif = 0;
   let bermasalah = 0;
-  const unsold = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+  const unsold = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
 
   for (const acc of accounts) {
     const s = normStatus(acc.status);
@@ -149,8 +149,9 @@ window.KevPages.renderDashboard = function (root, ctx) {
             </div>
           </a>
 
-          <!-- 4 Product Cards -->
+          <!-- 5 Product Cards -->
           ${[
+            { key: "SPOTIFY", label: "Spotify", cls: "product-card-spotify", icon: "bi-spotify" },
             { key: "APPLE MUSIC", label: "Apple Music", cls: "product-card-apple-music", icon: "bi-music-note-beamed" },
             { key: "GEMINI", label: "Gemini", cls: "product-card-gemini", icon: "bi-stars" },
             { key: "ZOOM", label: "Zoom", cls: "product-card-zoom", icon: "bi-camera-video" },
@@ -185,6 +186,7 @@ window.KevPages.renderDashboard = function (root, ctx) {
                 <label class="form-label fw-bold text-white small" for="dashProductSelect">Jenis akun</label>
                 <select id="dashProductSelect" class="form-select">
                   <option value="">Semua jenis akun</option>
+                  <option value="SPOTIFY" ${st.product === "SPOTIFY" ? "selected" : ""}>Spotify</option>
                   <option value="APPLE MUSIC" ${st.product === "APPLE MUSIC" ? "selected" : ""}>Apple Music</option>
                   <option value="GEMINI" ${st.product === "GEMINI" ? "selected" : ""}>Gemini</option>
                   <option value="ZOOM" ${st.product === "ZOOM" ? "selected" : ""}>Zoom</option>

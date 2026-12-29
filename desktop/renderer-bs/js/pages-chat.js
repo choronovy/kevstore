@@ -45,7 +45,7 @@ window.KevPages.renderChatAI = async function (root, ctx) {
     const q = query.trim().toLowerCase();
     const accounts = ctx.accounts || [];
     if (q.includes("stok")) {
-      const counts = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+      const counts = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
       for (const a of accounts) {
         let p = String(a.nama_akun || "").toUpperCase();
         if (p.startsWith("ZOOM")) p = "ZOOM";
@@ -53,7 +53,7 @@ window.KevPages.renderChatAI = async function (root, ctx) {
           counts[p] += 1;
         }
       }
-      return `[Mode Offline - Backup Lokal]\nStok siap jual saat ini:\n- Apple Music: ${counts["APPLE MUSIC"]}\n- Gemini: ${counts.GEMINI}\n- Zoom: ${counts.ZOOM}\n- Adobe: ${counts.ADOBE}`;
+      return `[Mode Offline - Backup Lokal]\nStok siap jual saat ini:\n- Spotify: ${counts.SPOTIFY}\n- Apple Music: ${counts["APPLE MUSIC"]}\n- Gemini: ${counts.GEMINI}\n- Zoom: ${counts.ZOOM}\n- Adobe: ${counts.ADOBE}`;
     }
     const hits = accounts.filter((a) => `${a.nama_akun} ${a.username} ${a.note || ""}`.toLowerCase().includes(q)).slice(0, 5);
     if (hits.length > 0) {

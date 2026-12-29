@@ -154,7 +154,7 @@ function parseBulkAccountRows(bulkAccounts, rawProduct) {
     }
   }
 
-  if (bulkProduct === "APPLE MUSIC" || bulkProduct === "ZOOM") {
+  if (bulkProduct === "SPOTIFY" || bulkProduct === "APPLE MUSIC" || bulkProduct === "ZOOM") {
     const remainingText = text.replace(
       /(?:^|\r\n|\r|\n)\s*(?:\d+\.\s*)?Email\s*:\s*([^\s\r\n]+)[^\r\n]*(?:\r\n|\r|\n)\s*(?:[^\p{L}\p{N}\r\n]\s*)?Password\s*:\s*([^\r\n]*)/giu,
       (_match, email, password) => {

@@ -36,7 +36,7 @@ window.KevPages.renderKelolaAkun = function (root, ctx) {
   }
   const total = scoped.length;
   const denom = Math.max(1, total);
-  const unsold = { "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
+  const unsold = { SPOTIFY: 0, "APPLE MUSIC": 0, GEMINI: 0, ZOOM: 0, ADOBE: 0 };
   for (const acc of accounts) {
     let prod = String(acc.nama_akun || "").trim().toUpperCase();
     if (/^ZOOM(?:\s|$)/.test(prod)) prod = "ZOOM";
@@ -72,8 +72,8 @@ window.KevPages.renderKelolaAkun = function (root, ctx) {
   st.page = Math.min(Math.max(1, st.page), totalPages);
   const visibleRows = st.perPage === -1 ? filtered : filtered.slice((st.page - 1) * st.perPage, st.page * st.perPage);
 
-  const productOptions = ["APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE", ...jenisList.map((j) => String(j.nama_akun || "").toUpperCase())]
-    .filter((v, i, arr) => v && arr.indexOf(v) === i && !["SPOTIFY", "LEONARDO", "GROK"].includes(v));
+  const productOptions = ["SPOTIFY", "APPLE MUSIC", "GEMINI", "ZOOM", "ADOBE", ...jenisList.map((j) => String(j.nama_akun || "").toUpperCase())]
+    .filter((v, i, arr) => v && arr.indexOf(v) === i && !["LEONARDO", "GROK"].includes(v));
 
   const title = view === "deactived" ? "Akun Bermasalah" : view === "expired" ? "Ganti Password Exp" : st.product ? `Kelola Akun ${st.product}` : "Kelola Akun";
 
@@ -122,6 +122,7 @@ window.KevPages.renderKelolaAkun = function (root, ctx) {
               </a>
 
               ${[
+                { key: "SPOTIFY", label: "Spotify", cls: "kelola-product-spotify", icon: "bi-spotify" },
                 { key: "APPLE MUSIC", label: "Apple Music", cls: "kelola-product-apple-music", icon: "bi-music-note-beamed" },
                 { key: "GEMINI", label: "Gemini", cls: "kelola-product-gemini", icon: "bi-stars" },
                 { key: "ZOOM", label: "Zoom", cls: "kelola-product-zoom", icon: "bi-camera-video" },
@@ -720,14 +721,14 @@ window.KevPages.renderBulkTambahPage = function (root, ctx) {
       ? "Format Adobe: password akun lalu email:password akses:token:uuid; baris pemisah - boleh digunakan. Daftar email, baris Syarat & Ketentuan, lalu Akses email juga didukung. Format pemisah | yang lama tetap didukung."
       : isG
         ? "Format Gemini: tempel daftar bernomor Email, Password, dan 2FA."
-        : isZ || p === "APPLE MUSIC"
-          ? `Format ${isZ ? "Zoom" : "Apple Music"}: username|password, daftar bernomor (1. email | password), atau format Email & Password.`
+        : isZ || p === "APPLE MUSIC" || p === "SPOTIFY"
+          ? `Format ${p === "SPOTIFY" ? "Spotify" : isZ ? "Zoom" : "Apple Music"}: username|password, daftar bernomor (1. email | password), atau format Email & Password.`
           : "Format: username|password. Satu akun ditulis dalam satu baris.";
     ta.placeholder = isA
       ? "PasswordAkun123\nuser@hotmail.com:passwordAkses123:token:uuid\n\natau\n\nuser1@example.com\nuser2@example.com\n\nSyarat & Ketentuan\n- Akses email mail.example.com"
       : isG
         ? "1. Email: user1@gmail.com\n- Password: password123 2fa : https://totp.example/#/secret"
-        : p === "APPLE MUSIC"
+        : p === "APPLE MUSIC" || p === "SPOTIFY"
           ? "username1|password1\n1. arthurlubo59@orderbyaa.online | Termination$30\n\n3. Email: witarupa45@dusasla.com\n- Password: Masuk@123"
           : isZ
             ? "username1|password1\n5. Email: vaziga@zovlyx.fun\n- Password: Masuk123"
