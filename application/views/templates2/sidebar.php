@@ -94,6 +94,11 @@
           </a>
         </li>
         <li>
+          <a href="<?= base_url('user/kelola_akun?search_akun=Spotify&product=SPOTIFY') ?>" class="<?= $akun_produk === 'spotify' ? 'active' : '' ?>">
+            <i class="bi bi-circle"></i><span>Spotify</span>
+          </a>
+        </li>
+        <li>
           <a href="<?= base_url('user/kelola_akun?search_akun=Grok&product=GROK') ?>" class="<?= $akun_produk === 'grok' ? 'active' : '' ?>">
             <i class="bi bi-circle"></i><span>Grok</span>
           </a>
