@@ -96,10 +96,14 @@
     }
   });
 
-  // Realtime trigger + fallback poll every 3s
+  // Realtime trigger + fallback poll every 6s while tab is visible
   window.kevstoreRealtimeSync = function() {
     return loadMessages();
   };
   loadMessages();
-  setInterval(loadMessages, 3000);
+  setInterval(function() {
+    if (!document.hidden) {
+      loadMessages();
+    }
+  }, 6000);
 </script>

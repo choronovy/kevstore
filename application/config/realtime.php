@@ -9,15 +9,15 @@ $origin = $host !== '' ? ($scheme . '://' . $host) : 'https://kevs.my.id';
 
 $config['realtime'] = array(
     'enabled' => true,
-    // Di domain utama produksi (kevs.my.id), langsung pakai path /realtime tanpa subdomain.
-    // Di localhost (Laragon), kosongkan secara default agar memakai fallback Smart Polling
-    // kecuali diaktifkan lewat application/config/realtime.local.php.
-    'client_url' => $is_local_host ? '' : $origin,
+    // Default kosong agar memakai Smart Polling ringan yang aman untuk shared hosting
+    // (tidak memicu HTTP long-polling Socket.IO maupun curl emit ke domain sendiri).
+    // Jika suatu saat memakai server Node.js/VPS khusus, aktifkan lewat realtime.local.php atau env.
+    'client_url' => '',
     'socket_path' => '/realtime/socket.io',
-    'emit_url' => $is_local_host ? '' : ($origin . '/realtime/emit'),
+    'emit_url' => '',
     'secret' => 'kevstore-realtime-change-me',
-    'emit_timeout_ms' => 3500,
-    'poll_interval_ms' => 8000,
+    'emit_timeout_ms' => 1500,
+    'poll_interval_ms' => 10000,
     'ws_safety_poll_ms' => 20000,
 );
 
