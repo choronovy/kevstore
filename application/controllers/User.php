@@ -16,16 +16,37 @@ class User extends CI_Controller
             redirect('/');
         }
 
+        $method = strtolower((string) $this->router->fetch_method());
+        if ($method === 'sync_version') {
+            if (function_exists('session_write_close')) {
+                @session_write_close();
+            }
+            $this->load->database();
+            return;
+        }
+
         $this->load->helper('text');
         $this->load->database();
-        $this->ensure_password_akses_column();
+        if (!$this->is_realtime_partial_request() && !$this->is_ajax_request()) {
+            $this->ensure_password_akses_column();
+        }
     }
 
     private function ensure_password_akses_column()
     {
+        $flag_file = APPPATH . 'cache/kevstore_user_schema_ready_v1.flag';
+        if (is_file($flag_file) || $this->session->userdata('kevstore_user_schema_ready_v1')) {
+            return;
+        }
+
         if ($this->db->table_exists('akun') && !$this->db->field_exists('password_akses', 'akun')) {
             $this->db->query("ALTER TABLE `akun` ADD `password_akses` VARCHAR(255) NULL AFTER `website`");
         }
+
+        if (is_dir(APPPATH . 'cache') && is_writable(APPPATH . 'cache')) {
+            @file_put_contents($flag_file, date('c'));
+        }
+        $this->session->set_userdata('kevstore_user_schema_ready_v1', 1);
     }
 
     private function normalize_date($value)

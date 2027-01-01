@@ -16,11 +16,38 @@ class Admin extends CI_Controller
             redirect('/');
         }
 
+        $method = strtolower((string) $this->router->fetch_method());
+        if ($method === 'sync_version') {
+            if (function_exists('session_write_close')) {
+                @session_write_close();
+            }
+            $this->load->database();
+            return;
+        }
+
         $this->load->helper('text');
         $this->load->database();
+
+        if (!$this->is_realtime_partial_request() && !$this->is_ajax_request()) {
+            $this->ensure_schema_columns_once();
+            $this->process_account_bin($method === 'bin');
+        }
+    }
+
+    private function ensure_schema_columns_once()
+    {
+        $flag_file = APPPATH . 'cache/kevstore_schema_ready_v1.flag';
+        if (is_file($flag_file) || $this->session->userdata('kevstore_schema_ready_v1')) {
+            return;
+        }
+
         $this->ensure_zoom_duration_column();
         $this->ensure_password_akses_column();
-        $this->process_account_bin();
+
+        if (is_dir(APPPATH . 'cache') && is_writable(APPPATH . 'cache')) {
+            @file_put_contents($flag_file, date('c'));
+        }
+        $this->session->set_userdata('kevstore_schema_ready_v1', 1);
     }
 
     private function ensure_zoom_duration_column()
@@ -103,8 +130,31 @@ class Admin extends CI_Controller
         return $created !== false;
     }
 
-    private function process_account_bin()
+    private function process_account_bin($force = false)
     {
+        $throttle_seconds = 300;
+        $stamp_file = APPPATH . 'cache/kevstore_bin_last_run.txt';
+        $now_ts = time();
+
+        if (!$force) {
+            if (is_file($stamp_file)) {
+                $last_run = (int) @file_get_contents($stamp_file);
+                if ($last_run > 0 && ($now_ts - $last_run) < $throttle_seconds) {
+                    return;
+                }
+            } else {
+                $session_last_run = (int) $this->session->userdata('kevstore_bin_last_run');
+                if ($session_last_run > 0 && ($now_ts - $session_last_run) < $throttle_seconds) {
+                    return;
+                }
+            }
+        }
+
+        if (is_dir(APPPATH . 'cache') && is_writable(APPPATH . 'cache')) {
+            @file_put_contents($stamp_file, (string) $now_ts);
+        }
+        $this->session->set_userdata('kevstore_bin_last_run', $now_ts);
+
         if (!$this->ensure_account_bin_table()) {
             log_message('error', 'Tabel akun_bin tidak tersedia dan gagal dibuat. Jalankan benerin.sql.');
             return;

@@ -20,7 +20,8 @@
     queuedRetryOnMiss: false,
     hintRetryTimer: null,
     lastHintSentAt: 0,
-    pendingClientMutatedEmit: false
+    pendingClientMutatedEmit: false,
+    backoffUntil: 0
   };
 
   const syncChannel = typeof window.BroadcastChannel === 'function'
@@ -268,6 +269,10 @@
   }
 
   function performPageSync(scopes) {
+    if (Date.now() < state.backoffUntil) {
+      return Promise.resolve();
+    }
+
     if (state.syncInFlight) {
       state.pendingSync = true;
       (scopes || []).forEach(function(s) { state.pendingScopes.add(s); });
@@ -311,6 +316,9 @@
     })
       .then(function(res) {
         if (!res.ok) {
+          if (res.status === 508 || res.status === 429 || res.status >= 500) {
+            state.backoffUntil = Date.now() + 60000;
+          }
           throw new Error('HTTP ' + res.status);
         }
         return res.text();
@@ -344,7 +352,7 @@
   }
 
   function checkVersionAndSync(forceRefresh, retryOnMiss) {
-    if (!cfg.versionUrl || document.hidden) return Promise.resolve();
+    if (!cfg.versionUrl || document.hidden || Date.now() < state.backoffUntil) return Promise.resolve();
 
     if (state.versionCheckInFlight) {
       state.queuedVersionCheck = true;
@@ -364,7 +372,12 @@
       cache: 'no-store'
     })
       .then(function(res) {
-        if (!res.ok) return null;
+        if (!res.ok) {
+          if (res.status === 508 || res.status === 429 || res.status >= 500) {
+            state.backoffUntil = Date.now() + 60000;
+          }
+          return null;
+        }
         return res.json();
       })
       .then(function(data) {
@@ -450,8 +463,8 @@
       path: getSocketPath(),
       transports: ['polling', 'websocket'],
       reconnection: true,
-      reconnectionDelay: 1500,
-      reconnectionDelayMax: 8000
+      reconnectionDelay: 4000,
+      reconnectionDelayMax: 30000
     });
     state.socket = socket;
 
@@ -579,7 +592,7 @@
   });
 
   document.addEventListener('visibilitychange', function() {
-    if (!document.hidden) {
+    if (!document.hidden && (Date.now() - state.lastVersionCheckAt >= 3000)) {
       checkVersionAndSync(false);
     }
   });

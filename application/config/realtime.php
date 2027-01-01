@@ -17,8 +17,8 @@ $config['realtime'] = array(
     'emit_url' => $is_local_host ? '' : ($origin . '/realtime/emit'),
     'secret' => 'kevstore-realtime-change-me',
     'emit_timeout_ms' => 3500,
-    'poll_interval_ms' => 2000,
-    'ws_safety_poll_ms' => 3000,
+    'poll_interval_ms' => 8000,
+    'ws_safety_poll_ms' => 20000,
 );
 
 $local_file = APPPATH . 'config/realtime.local.php';
